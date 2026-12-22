@@ -10,7 +10,7 @@ moment it is discovered, and keep the "Next up" section true. Reasoning
 belongs in [DECISIONS.md](DECISIONS.md); this file links to it rather than
 repeating it.
 
-_Last updated: 2026-10-30 — Chauffeur C1 (front door) on main; C2 (trip builder preview on sample rates) on main and deploying to testers. Phase 4 is still next for Detailing; the credentials handover is unchanged._
+_Last updated: 2026-12-22 — App Store readiness review (findings below). No feature work since 2026-10-30; Phase 4 is still next for Detailing._
 
 ---
 
@@ -44,8 +44,11 @@ A second line of business behind a front door at launch. Sizes are relative.
 ## Waiting on Trey and Brandon's credentials handover
 
 Nothing below can be done by Claude: each needs a login only Trey or
-Brandon holds. Until items 1 and 2 are done, **nobody can sign in to the
-app** — the code, database and deploy are ready and waiting.
+Brandon holds. _Checked live 2026-12-22: Trey's account did sign in on
+2026-10-01 at 23:10 UTC, 50 seconds after an email was sent, and had a
+session active on 2026-12-13. So sign-in works for at least one account;
+Trey to confirm it was the branded code email, then tick 1a and 2. Nobody
+else is on the allowlist, and there are no vehicles or bookings yet._
 
 - [ ] **1a. Temporary sender (decided 2026-10-01):** sign-in emails send
       from `pocketgroovespublishing@gmail.com` with sender name `Beezy`, via
@@ -105,6 +108,30 @@ app** — the code, database and deploy are ready and waiting.
 - [ ] **Service area** (MSY and Greater New Orleans only?), **name and
       mark** ("Beezy Chauffeur" under the current logo?), **cancellation and
       wait-time policy**, and who drives at launch.
+
+## App Store readiness (reviewed 2026-12-22)
+
+Found by reading the code, the live database and Apple's current guidelines.
+
+- [ ] **Sample data shown to customers as their own.** Plan (*Active*),
+      Invoices, the `MARCUS25` referral code and the *1 wash left* line in
+      `src/app/routes.ts` are fixtures; the More row carries no sample label.
+      Remove or hide before inviting testers.
+- [ ] **Buttons that do nothing:** switch, skip, pause and cancel plan,
+      *Share code*, *Text 504-609-0914* on Messages.
+- [ ] **Booking times ignore other bookings.** Nothing checks for overlap in
+      the app or the database, so two customers can request the same slot.
+- [ ] **`scripts/seed-demo.ts` does not exist**, though COMPLIANCE.md
+      describes it. App Review needs a working demo account.
+- [ ] **COMPLIANCE.md corrections.** No Google sign-in exists, so 4.8 does
+      not currently require Sign in with Apple. Goods and services outside
+      the app is now 3.1.3(e), not 3.1.5(a), including in the drafted
+      reviewer note; account sign-in is 5.1.1(v), not (iv).
+- [ ] **Trey and Brandon: choose the route.** PWA for now, or a native
+      build; and whether Chauffeur is left out of a first store version.
+- [ ] **Brandon: Apple Developer account** in the business's name. An LLC
+      or corporation needs a D-U-N-S number; a sole proprietor enrolls as an
+      individual.
 
 ## After the handover, verify
 
