@@ -133,6 +133,25 @@ Found by reading the code, the live database and Apple's current guidelines.
       or corporation needs a D-U-N-S number; a sole proprietor enrolls as an
       individual.
 
+## Agenda for Brandon (written 2026-12-22)
+
+Connections checked in code and live that day: Supabase, email sign-in and
+GitHub Pages are working; NHTSA VIN lookup is coded but untested on a phone;
+Square, Google Calendar, confirmation email, SMS, push and Google Maps are
+not started. The repo has no Stripe, Shopify or AI service.
+
+- [ ] Confirm services, prices, deposit (20%), travel fee ($1.75/mi) and
+      service radius (20 mi) shown in the app.
+- [ ] Working days, hours, travel gap and days off, for real booking slots.
+- [ ] Square: does he have an account, and will he log in to connect it?
+- [ ] Google Calendar: which account and calendar he runs his day from.
+- [ ] Permanent email sender, and who controls DNS for `beezynola.com`
+      (items 1 and 2 above).
+- [ ] His email, for the owner account (item 3).
+- [ ] 5 to 10 real customers willing to test (item 4).
+- [ ] Is Chauffeur on hold or going ahead? If ahead, the Chauffeur questions.
+- [ ] Sole proprietor or LLC, for the Apple account.
+
 ## After the handover, verify
 
 - [ ] Sign in as `trey@pgrooves.com` on an installed iPhone: code arrives,
