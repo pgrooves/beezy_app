@@ -10,7 +10,7 @@ moment it is discovered, and keep the "Next up" section true. Reasoning
 belongs in [DECISIONS.md](DECISIONS.md); this file links to it rather than
 repeating it.
 
-_Last updated: 2026-12-23 — Brandon's answers are built on `claude/youthful-goldberg-mxijwp`: real prices, hours, travel fee, no double booking, fake customer data gone ([#0026](DECISIONS.md)). Not live: migration 0007 and the merge wait on Trey._
+_Last updated: 2026-12-23 — Brandon's real prices, hours, travel fee and no double booking are live ([#0026](DECISIONS.md)). He is invited as owner. Next: his second-round answers, then Apple Calendar and Square._
 
 ---
 
@@ -133,15 +133,20 @@ Found by reading the code, the live database and Apple's current guidelines.
       or corporation needs a D-U-N-S number; a sole proprietor enrolls as an
       individual.
 
-## To go live with Brandon's rules (waiting on Trey's go-ahead)
+## Live with Brandon's rules (2026-12-23, approved by Trey)
 
-- [ ] Apply migration `0007` to the live database **first**: the new app
-      calls `busy_times()` and cannot offer times without it.
-- [ ] Merge the branch to `main`, which deploys it.
-- [ ] Add `beezyluxurydetailing@gmail.com` to `tester_allowlist` as `owner`.
-      This is the login Brandon asked for.
+- [x] Migration `0007` applied to the live database and checked.
+- [x] Branch merged to `main`, which deploys it.
+- [x] `beezyluxurydetailing@gmail.com` invited as `owner`. No email is sent
+      by the invite; Trey tells him.
+- [ ] Brandon signs in once and lands on Today. Until then his invite is
+      unproven. Trey stays an owner too (item 3 of the handover).
+- [ ] **Invite no customers** until the first four questions below and
+      days off are answered.
 
 ## Second round for Brandon
+
+_Trey is sending these on the morning of 2026-12-23._
 
 - [ ] **How many jobs can the team do at once?** Built as one (#0026).
 - [ ] Clay Bar ($399+), Headlight Restoration ($99+) and Ceramic Coating
