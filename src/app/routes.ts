@@ -41,12 +41,10 @@ export const CUSTOMER_TABS: TabDef[] = [
 
 export const CUSTOMER_MORE: { title?: string; links: MoreLink[] }[] = [
   {
-    title: 'Your account',
+    title: 'Keep it clean',
     links: [
-      { to: '/plan', label: 'Plan & membership', detail: 'Signature · 1 wash left' },
-      { to: '/invoices', label: 'Invoices & receipts' },
-      { to: '/messages', label: 'Messages' },
-      { to: '/referral', label: 'Refer a friend', detail: 'Both of you get $25' },
+      { to: '/plan', label: 'Monthly detailing', detail: 'Set up a regular visit' },
+      { to: '/messages', label: 'Text Beezy' },
     ],
   },
   {
@@ -61,7 +59,6 @@ export const CUSTOMER_MORE: { title?: string; links: MoreLink[] }[] = [
   {
     title: 'Settings',
     links: [
-      { to: '/settings/notifications', label: 'Notifications' },
       { to: '/settings/appearance', label: 'Appearance' },
       { to: '/settings/profile', label: 'Profile & account' },
     ],
@@ -79,7 +76,7 @@ export const CHAUFFEUR_TABS: TabDef[] = [
   { path: '/chauffeur/places', label: 'Places', icon: 'places' },
 ];
 
-/** Detailing's account rows (plan, invoices, referrals) stay out until trips are real. */
+/** Detailing's own rows (monthly visits, texting Beezy) stay out until trips are real. */
 export const CHAUFFEUR_MORE: { title?: string; links: MoreLink[] }[] = [
   {
     title: 'Beezy',
@@ -137,7 +134,7 @@ export const ADMIN_MORE: { title?: string; links: MoreLink[] }[] = [
     title: 'Settings',
     links: [
       { to: '/admin/settings', label: 'Business settings' },
-      { to: '/admin/integrations', label: 'Integrations', detail: 'Square, Google, SMS' },
+      { to: '/admin/integrations', label: 'Integrations', detail: 'Square, calendar, SMS' },
       { to: '/settings/appearance', label: 'Appearance' },
     ],
   },

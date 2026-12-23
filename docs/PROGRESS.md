@@ -10,7 +10,7 @@ moment it is discovered, and keep the "Next up" section true. Reasoning
 belongs in [DECISIONS.md](DECISIONS.md); this file links to it rather than
 repeating it.
 
-_Last updated: 2026-12-22 — App Store readiness review (findings below). No feature work since 2026-10-30; Phase 4 is still next for Detailing._
+_Last updated: 2026-12-23 — Brandon's answers are built on `claude/youthful-goldberg-mxijwp`: real prices, hours, travel fee, no double booking, fake customer data gone ([#0026](DECISIONS.md)). Not live: migration 0007 and the merge wait on Trey._
 
 ---
 
@@ -21,7 +21,7 @@ _Last updated: 2026-12-22 — App Store readiness review (findings below). No fe
 | 1 | Repo, PWA pipeline, CI → Pages, Supabase base schema, docs | Done |
 | 2 | Navigable shell on fixtures | Done |
 | 3 | Supabase auth, real data, account deletion | **Done and deployed.** Sign-in waits only on the credentials handover below |
-| 4 | Square deposits, Google Calendar, confirmation email | Next — can be built before the credentials arrive (see below) |
+| 4 | Square deposits, Apple Calendar, confirmation email | Next — can be built before the credentials arrive (see below) |
 | 5 | Today, Schedule, Jobs pipeline, Clients, photo checklists | |
 | 6 | Subscriptions | |
 | 7 | Reporting | |
@@ -113,13 +113,13 @@ else is on the allowlist, and there are no vehicles or bookings yet._
 
 Found by reading the code, the live database and Apple's current guidelines.
 
-- [ ] **Sample data shown to customers as their own.** Plan (*Active*),
+- [x] _Fixed 2026-12-23, #0026._ **Sample data shown to customers as their own.** Plan (*Active*),
       Invoices, the `MARCUS25` referral code and the *1 wash left* line in
       `src/app/routes.ts` are fixtures; the More row carries no sample label.
       Remove or hide before inviting testers.
-- [ ] **Buttons that do nothing:** switch, skip, pause and cancel plan,
+- [x] _Fixed 2026-12-23._ **Buttons that do nothing:** switch, skip, pause and cancel plan,
       *Share code*, *Text 504-609-0914* on Messages.
-- [ ] **Booking times ignore other bookings.** Nothing checks for overlap in
+- [x] _Fixed 2026-12-23, migration 0007._ **Booking times ignore other bookings.** Nothing checks for overlap in
       the app or the database, so two customers can request the same slot.
 - [ ] **`scripts/seed-demo.ts` does not exist**, though COMPLIANCE.md
       describes it. App Review needs a working demo account.
@@ -133,21 +133,44 @@ Found by reading the code, the live database and Apple's current guidelines.
       or corporation needs a D-U-N-S number; a sole proprietor enrolls as an
       individual.
 
+## To go live with Brandon's rules (waiting on Trey's go-ahead)
+
+- [ ] Apply migration `0007` to the live database **first**: the new app
+      calls `busy_times()` and cannot offer times without it.
+- [ ] Merge the branch to `main`, which deploys it.
+- [ ] Add `beezyluxurydetailing@gmail.com` to `tester_allowlist` as `owner`.
+      This is the login Brandon asked for.
+
+## Second round for Brandon
+
+- [ ] **How many jobs can the team do at once?** Built as one (#0026).
+- [ ] Clay Bar ($399+), Headlight Restoration ($99+) and Ceramic Coating
+      ($879+): still offered, and still those prices? Not on the menu he sent.
+- [ ] Towns near the four (Gretna, Harahan, Jefferson, Destrehan): $45 or free?
+- [ ] 20% deposit, pet hair $60 and sand $45: are these right?
+- [ ] Monthly detail: price and what it includes. He wants more recurring clients.
+- [ ] Holidays and days off. The app offers every Monday to Saturday.
+- [ ] Apple Calendar: an app-specific password from the account that owns the
+      shared calendar, entered as a Supabase secret, never sent in a chat.
+- [ ] Square: log in together to connect the existing account.
+
 ## Agenda for Brandon (written 2026-12-22)
+
+_Answered 2026-12-23: prices, travel, hours, Square (has one), calendar
+(Apple, shared with employees), and his login email._
 
 Connections checked in code and live that day: Supabase, email sign-in and
 GitHub Pages are working; NHTSA VIN lookup is coded but untested on a phone;
 Square, Google Calendar, confirmation email, SMS, push and Google Maps are
 not started. The repo has no Stripe, Shopify or AI service.
 
-- [ ] Confirm services, prices, deposit (20%), travel fee ($1.75/mi) and
-      service radius (20 mi) shown in the app.
-- [ ] Working days, hours, travel gap and days off, for real booking slots.
-- [ ] Square: does he have an account, and will he log in to connect it?
-- [ ] Google Calendar: which account and calendar he runs his day from.
+- [x] Services, prices and travel fee. The deposit is still unconfirmed.
+- [x] Working days, hours and travel gap. Days off still open.
+- [x] Square: he has an account.
+- [x] Calendar: Apple, shared with employees. Not Google.
 - [ ] Permanent email sender, and who controls DNS for `beezynola.com`
       (items 1 and 2 above).
-- [ ] His email, for the owner account (item 3).
+- [x] His email, for the owner account (item 3).
 - [ ] 5 to 10 real customers willing to test (item 4).
 - [ ] Is Chauffeur on hold or going ahead? If ahead, the Chauffeur questions.
 - [ ] Sole proprietor or LLC, for the Apple account.
@@ -175,7 +198,8 @@ yet available:
   stored booking price is the customer's own estimate
   ([DECISIONS.md#0023](DECISIONS.md), item 3). `payments` must join the
   anonymised set in `delete-account` and the deletion trigger.
-- **Google Calendar** sync of confirmed bookings.
+- **Apple Calendar** sync, both ways, over CalDAV ([DECISIONS.md#0026](DECISIONS.md)).
+  Jobs taken by phone must block times in the app.
 - **Confirmation email** to the customer when Beezy confirms (same SMTP
   decision as item 1).
 
@@ -201,6 +225,7 @@ track is buildable until they are answered, except polish to the C2 preview.
 - **Before pushing:** `npm run typecheck && npm run lint && npm test`,
   `supabase/tests/run.sh` against a local Postgres, a build with
   `VITE_SUPABASE_ANON_KEY=tour`, then `node scripts/tour.mjs` against it
+  (`SHARD=1/4` … `4/4` side by side is much faster)
   ([TESTING.md](TESTING.md), [DECISIONS.md#0015](DECISIONS.md)).
 - **Running the tour locally,** build with the real `VITE_SUPABASE_URL`
   (the fake intercepts that host, not any other) and copy `dist/404.html`

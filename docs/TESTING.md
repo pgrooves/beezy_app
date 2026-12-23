@@ -86,8 +86,16 @@ Confirming doesn't text the customer yet, so text them as well. Everything
 below the requests on Today, and the other admin tabs, is still an example.
 A tech account sees fewer tabs and no money anywhere.
 
-Plan, invoices, messages and referrals are still demo screens — anything not
-wired up says so.
+••• → **Monthly detailing** and **Text Beezy** open your messages app with his
+number filled in. Anything not wired up yet says so.
+
+**Prices and times are Beezy's real ones:**
+
+- [ ] Washes stay inside the printed menu (Express $100–$130, Luxe $140–$170,
+      Beezy $200–$300) whatever car and condition you pick
+- [ ] A city other than New Orleans, Metairie, Kenner or Luling adds $45
+- [ ] Only Monday to Saturday shows, and every job finishes by 5
+- [ ] A time booked on one account is gone when a second account looks
 
 **The booking flow** is the screen that matters most:
 

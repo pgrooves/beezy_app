@@ -7,6 +7,7 @@ import {
   sizeClassFor,
 } from './pricing';
 import { SERVICES, serviceBySlug } from './fixtures';
+import { travelFeeCents } from './travel';
 import type { Service, Vehicle } from './types';
 
 /**
@@ -62,34 +63,43 @@ describe('quote', () => {
     // Multiplicative maths, additive presentation: nobody reads "x1.35".
     const quote = buildQuote({
       services: [express],
-      vehicle: vehicle({ bodyType: 'large_suv', make: 'Chevrolet', model: 'Tahoe' }),
+      vehicle: vehicle({ bodyType: 'mid_suv', make: 'Chevrolet', model: 'Traverse' }),
       condition: 'heavy',
     });
     const labels = quote.lines.map((l) => l.label);
-    expect(labels).toContain('Chevrolet Tahoe');
+    expect(labels).toContain('Chevrolet Traverse');
     expect(labels).toContain('Heavy condition');
     for (const line of quote.lines) expect(line.amountCents).toBeGreaterThan(0);
   });
 
-  it('compounds size and condition rather than adding them', () => {
-    const base = express.basePriceCents;
+  it('never leaves the published range, whatever the car or its condition', () => {
+    // Brandon's printed menu, 2026-12: a customer holding it must not be
+    // quoted a number that is not on it.
+    const menu = { 'express-wash': [10000, 13000], 'luxe-wash': [14000, 17000], 'beezy-wash': [20000, 30000] };
+    for (const [slug, [low, high]] of Object.entries(menu)) {
+      for (const bodyType of ['coupe', 'sedan', 'mid_suv', 'truck', 'van'] as const) {
+        for (const condition of ['light', 'moderate', 'heavy', 'extreme'] as const) {
+          const quote = buildQuote({
+            services: [serviceBySlug(slug) as Service],
+            vehicle: vehicle({ bodyType }),
+            condition,
+          });
+          expect(quote.subtotalCents, `${slug} ${bodyType} ${condition}`).toBeGreaterThanOrEqual(low!);
+          expect(quote.subtotalCents, `${slug} ${bodyType} ${condition}`).toBeLessThanOrEqual(high!);
+          expect(quote.lines.reduce((sum, l) => sum + l.amountCents, 0)).toBe(quote.subtotalCents);
+        }
+      }
+    }
+  });
+
+  it('compounds size and condition where there is no published ceiling', () => {
     const quote = buildQuote({
-      services: [express],
+      services: [ceramic],
       vehicle: vehicle({ bodyType: 'large_suv' }),
       condition: 'heavy',
     });
-    const expected = base * SIZE_MULTIPLIER.large * CONDITION_MULTIPLIER.heavy;
-    // Rounded to whole dollars at each step, so allow a couple of dollars.
+    const expected = ceramic.basePriceCents * SIZE_MULTIPLIER.large * CONDITION_MULTIPLIER.heavy;
     expect(Math.abs(quote.subtotalCents - expected)).toBeLessThanOrEqual(200);
-  });
-
-  it('discounts a compact below the floor price', () => {
-    const quote = buildQuote({
-      services: [express],
-      vehicle: vehicle({ bodyType: 'coupe' }),
-      condition: 'light',
-    });
-    expect(quote.subtotalCents).toBeLessThan(express.basePriceCents);
   });
 
   it('adds surcharges as flat amounts, not multipliers', () => {
@@ -103,23 +113,16 @@ describe('quote', () => {
     expect(withPet.subtotalCents - without.subtotalCents).toBe(6000);
   });
 
-  it('charges travel only beyond the included radius', () => {
-    const inside = buildQuote({
-      services: [express],
-      vehicle: vehicle(),
-      condition: 'light',
-      travelMiles: 18,
-    });
-    expect(inside.lines.some((l) => l.label === 'Travel')).toBe(false);
-
-    const outside = buildQuote({
-      services: [express],
-      vehicle: vehicle(),
-      condition: 'light',
-      travelMiles: 30,
-    });
-    const travel = outside.lines.find((l) => l.label === 'Travel');
-    expect(travel?.amountCents).toBe(10 * 175);
+  it('adds the travel fee as its own line, and only when there is one', () => {
+    const at = (city: string) =>
+      buildQuote({
+        services: [express],
+        vehicle: vehicle(),
+        condition: 'light',
+        travelFeeCents: travelFeeCents(city),
+      });
+    expect(at('Metairie').lines.some((l) => l.label === 'Travel')).toBe(false);
+    expect(at('Slidell').lines.find((l) => l.label === 'Travel')?.amountCents).toBe(4500);
   });
 
   it('scales duration with size and condition, not just price', () => {
@@ -132,6 +135,8 @@ describe('quote', () => {
       condition: 'heavy',
     });
     expect(heavy.estimatedMinutes).toBeGreaterThan(light.estimatedMinutes);
+    expect(light.estimatedMinutes).toBe(120);
+    expect(heavy.estimatedMinutes % 15).toBe(0);
   });
 
   it('takes no deposit on a quote that is still an estimate', () => {
@@ -165,16 +170,16 @@ describe('quote', () => {
   });
 
   it('prices the worst realistic job sensibly', () => {
-    // Filthy Sprinter with a dog: should be expensive, because it is a day's
-    // work — but not absurd.
+    // Filthy Sprinter with a dog: the top of the Express range plus the pet
+    // hair, and flagged for Beezy to confirm.
     const quote = buildQuote({
       services: [express],
       vehicle: vehicle({ bodyType: 'van' }),
       condition: 'extreme',
       surcharges: ['pet_hair'],
     });
-    expect(quote.subtotalCents).toBeGreaterThan(25000);
-    expect(quote.subtotalCents).toBeLessThan(40000);
+    expect(quote.subtotalCents).toBe(13000 + 6000);
+    expect(quote.needsReview).toBe(true);
   });
 });
 

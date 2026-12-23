@@ -19,6 +19,7 @@ import {
   type VehicleRow,
 } from '../core/rows';
 import { SERVICES as FIXTURE_SERVICES } from '../core/fixtures';
+import type { BusyTime } from '../core/schedule';
 import type { Booking, BookingStatus, Service, Vehicle } from '../core/types';
 
 /**
@@ -49,11 +50,15 @@ interface DataState {
   bookingsState: LoadState;
   requests: StaffBooking[];
   requestsState: LoadState;
+  /** Times already taken, by anyone. The database returns no more than that. */
+  busy: BusyTime[];
+  busyState: LoadState;
 
   loadServices: () => Promise<void>;
   loadVehicles: () => Promise<void>;
   loadBookings: () => Promise<void>;
   loadRequests: () => Promise<void>;
+  loadBusy: () => Promise<void>;
   saveVehicle: (id: string | null, input: VehicleInput) => Promise<Result<Vehicle>>;
   removeVehicle: (id: string) => Promise<Result>;
   requestBooking: (request: BookingRequest, photos: SlotPhoto[]) => Promise<Result<RequestOutcome>>;
@@ -82,6 +87,8 @@ const EMPTY_USER_DATA = {
   bookingsState: 'idle' as LoadState,
   requests: [] as StaffBooking[],
   requestsState: 'idle' as LoadState,
+  busy: [] as BusyTime[],
+  busyState: 'idle' as LoadState,
 };
 
 const byScheduled = (a: Booking, b: Booking) => a.scheduledAt.localeCompare(b.scheduledAt);
@@ -180,6 +187,27 @@ export const useData = create<DataState>((set, get) => ({
     });
   },
 
+  async loadBusy() {
+    if (!supabase || get().busyState === 'loading') return;
+    set({ busyState: 'loading' });
+    const now = Date.now();
+    const { data, error } = await supabase.rpc('busy_times', {
+      range_start: new Date(now).toISOString(),
+      range_end: new Date(now + 30 * 86_400_000).toISOString(),
+    });
+    if (error || !data) {
+      set({ busyState: 'error' });
+      return;
+    }
+    set({
+      busy: (data as { starts_at: string; ends_at: string }[]).map((b) => ({
+        startsAt: b.starts_at,
+        endsAt: b.ends_at,
+      })),
+      busyState: 'ready',
+    });
+  },
+
   async saveVehicle(id, input) {
     const me = useSession.getState().profile;
     if (!supabase || !me) return { error: OFFLINE };
@@ -216,6 +244,15 @@ export const useData = create<DataState>((set, get) => ({
       .select(BOOKING_COLUMNS)
       .single<BookingRow>();
     if (error || !data) {
+      // 23P01: the no-overlap constraint. Someone booked it first, so refresh
+      // what is open; the booking flow then returns to the time step.
+      if (error?.code === '23P01') {
+        await get().loadBusy();
+        return { error: 'Someone just took that time. Pick another.' };
+      }
+      if (error?.message.includes('outside working hours')) {
+        return { error: 'Beezy works Monday to Saturday, 7 to 5. Pick another time.' };
+      }
       // The guard trigger's own messages are written for this case.
       if (error?.message.includes('must be in the future')) {
         return { error: 'That time has passed. Pick another slot.' };
@@ -357,6 +394,19 @@ export function useRequests() {
     if (state === 'idle' && profileId) void useData.getState().loadRequests();
   }, [state, profileId]);
   return { requests, state, retry: () => void useData.getState().loadRequests() };
+}
+
+/**
+ * Reloaded every time the time step opens, not only the first: the answer
+ * goes stale as other people book.
+ */
+export function useBusyTimes() {
+  const busy = useData((s) => s.busy);
+  const state = useData((s) => s.busyState);
+  useEffect(() => {
+    void useData.getState().loadBusy();
+  }, []);
+  return { busy, state, retry: () => void useData.getState().loadBusy() };
 }
 
 /** Releases local photo previews; kept here so screens never touch the adapter's internals. */

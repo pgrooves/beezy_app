@@ -4,7 +4,7 @@ import { Button, Card, Chip, DemoNote, EmptyState, Field, FormMessage, inputClas
 import { cx } from '../../../components/ui/cx';
 import { assetUrl } from '../../../lib/assets';
 import { MIN_PHOTOS, useBooking, type PhotoSlot } from '../../../app/booking';
-import { useServices, useVehicles } from '../../../app/data';
+import { useBusyTimes, useServices, useVehicles } from '../../../app/data';
 import { platform } from '../../../lib/platform';
 import { vehicleLabel } from '../../../core/rows';
 import {
@@ -14,8 +14,12 @@ import {
   formatDelta,
   formatDuration,
   formatMoney,
+  formatPriceRange,
+  listTowns,
   sizeClassFor,
 } from '../../../core/pricing';
+import { BUSINESS_TIME_ZONE, instantAt, isMultiDay, openSlots, workDays } from '../../../core/schedule';
+import { FREE_TRAVEL_CITIES, TRAVEL_FEE_CENTS, travelFeeCents } from '../../../core/travel';
 import type { ConditionTier, SurchargeCode } from '../../../core/types';
 
 const StepTitle = ({ title, body }: { title: string; body?: string }) => (
@@ -83,7 +87,7 @@ export function StepService() {
                   </div>
                   <div className="shrink-0 text-right">
                     <p className="money text-[20px] leading-[26px]">
-                      {formatMoney(service.basePriceCents)}+
+                      {formatPriceRange(service)}
                     </p>
                     <p className="text-[12px] leading-[16px] text-[var(--c-ink-subtle)]">
                       {formatDuration(service.baseDurationMinutes)}
@@ -414,6 +418,8 @@ export function StepLocation() {
     setAddress({ ...next, state: 'LA' });
   };
 
+  const fee = travelFeeCents(form.city);
+
   return (
     <>
       <StepTitle title="Where's the car?" body="Beezy comes to you. The van is self-contained — no water or power needed." />
@@ -496,16 +502,15 @@ export function StepLocation() {
       </div>
 
       <div className="mt-[var(--space-xl)] rounded-[var(--radius-card)] border border-[var(--c-hairline)] bg-[var(--c-surface-alt)] p-[var(--space-lg)]">
-        <p className="eyebrow text-[var(--c-success-text)]">Inside the service area</p>
+        <p className={cx('eyebrow', fee ? 'text-[var(--c-ink-muted)]' : 'text-[var(--c-success-text)]')}>
+          {fee ? `${formatMoney(fee)} travel fee` : 'No travel fee'}
+        </p>
         <p className="mt-[var(--space-xs)] text-[13px] leading-[19px] text-[var(--c-ink-muted)]">
-          Greater New Orleans. About 12 miles from base — no travel fee.
+          {fee
+            ? `Added for anywhere outside ${listTowns(FREE_TRAVEL_CITIES)}.`
+            : `${listTowns(FREE_TRAVEL_CITIES)} are free. Anywhere else is ${formatMoney(TRAVEL_FEE_CENTS)}.`}
         </p>
       </div>
-
-      <DemoNote>
-        Address autocomplete and the live service-area check need a maps provider, which is
-        third-party work saved for later.
-      </DemoNote>
     </>
   );
 }
@@ -532,52 +537,78 @@ function Toggle({ on }: { on: boolean }) {
 // 5. Time
 // ---------------------------------------------------------------------------
 
-const dayLabel = new Intl.DateTimeFormat('en-US', { weekday: 'short', day: 'numeric' });
+const dayLabel = new Intl.DateTimeFormat('en-US', {
+  weekday: 'short',
+  month: 'short',
+  day: 'numeric',
+  timeZone: BUSINESS_TIME_ZONE,
+});
+const timeLabel = new Intl.DateTimeFormat('en-US', {
+  hour: 'numeric',
+  minute: '2-digit',
+  timeZone: BUSINESS_TIME_ZONE,
+});
 
-/**
- * Only genuinely bookable slots. The real engine will fold in working hours,
- * per-day caps, buffers and travel time from the previous job's address; the
- * shape here is what it returns.
- */
-function slotsFor(dayOffset: number, durationMinutes: number) {
-  const base = new Date();
-  base.setDate(base.getDate() + dayOffset);
-  const longJob = durationMinutes > 240;
-  const hours = longJob ? [8] : [8, 12, 15];
-  return hours.map((h) => {
-    const d = new Date(base);
-    d.setHours(h, 0, 0, 0);
-    return d;
-  });
-}
+/** How far ahead customers can book, in working days. */
+const DAYS_SHOWN = 14;
 
 export function StepTime() {
   const scheduledAt = useBooking((s) => s.scheduledAt);
   const setScheduledAt = useBooking((s) => s.setScheduledAt);
+  const slotLost = useBooking((s) => s.slotLost);
   // Whole-store subscription: `quote` is a stable reference, so selecting it
   // alone would not re-render when the draft changes.
   const quote = useBooking().quote();
-  const [dayOffset, setDayOffset] = useState(2);
+  const { busy, state, retry } = useBusyTimes();
+  const [now] = useState(() => new Date());
+  const [picked, setPicked] = useState<string | null>(null);
   const duration = quote?.estimatedMinutes ?? 180;
-  const slots = slotsFor(dayOffset, duration);
+  const multiDay = isMultiDay(duration);
+
+  if (state === 'error') {
+    return (
+      <EmptyState
+        title="Couldn’t load open times"
+        body="Check your connection and try again."
+        action={<Button onClick={retry}>Try again</Button>}
+      />
+    );
+  }
+  if (state !== 'ready') return null;
+
+  const days = workDays(now, DAYS_SHOWN).map((day) => ({
+    day,
+    slots: openSlots(day, duration, busy, now),
+  }));
+  // Open on the first day with room, so a busy week does not start on a blank.
+  const selected = days.find((d) => d.day === picked) ?? days.find((d) => d.slots.length) ?? days[0]!;
 
   return (
     <>
       <StepTitle
         title="When works?"
-        body={`This job needs about ${formatDuration(duration)}, so only slots that fit are shown.`}
+        body={
+          multiDay
+            ? 'This job is more than a day’s work, so it starts first thing. Beezy will agree the finish with you.'
+            : `This job needs about ${formatDuration(duration)}, so only times that fit are shown.`
+        }
       />
 
+      {slotLost && (
+        <div className="mb-[var(--space-lg)]">
+          <FormMessage>Someone just took that time. Pick another.</FormMessage>
+        </div>
+      )}
+
       <div className="-mx-[var(--space-gutter)] mb-[var(--space-xl)] flex gap-[var(--space-sm)] overflow-x-auto px-[var(--space-gutter)] pb-[var(--space-sm)]">
-        {Array.from({ length: 10 }, (_, i) => i + 1).map((offset) => {
-          const d = new Date();
-          d.setDate(d.getDate() + offset);
-          const active = offset === dayOffset;
+        {days.map(({ day, slots }) => {
+          const active = day === selected.day;
           return (
             <button
-              key={offset}
+              key={day}
               type="button"
-              onClick={() => setDayOffset(offset)}
+              onClick={() => setPicked(day)}
+              aria-pressed={active}
               className={cx(
                 'shrink-0 rounded-[var(--radius-md)] border px-[var(--space-lg)] py-[var(--space-md)] text-center transition-colors',
                 active
@@ -587,15 +618,16 @@ export function StepTime() {
               style={{ transitionDuration: 'var(--motion-fast)' }}
             >
               <span className="tabular block text-[13px] leading-[19px]">
-                {dayLabel.format(d)}
+                {dayLabel.format(instantAt(day, 12 * 60))}
               </span>
+              {slots.length === 0 && <span className="block text-[12px] leading-[16px]">Full</span>}
             </button>
           );
         })}
       </div>
 
       <div className="space-y-[var(--space-md)]">
-        {slots.map((slot) => {
+        {selected.slots.map((slot) => {
           const iso = slot.toISOString();
           const active = scheduledAt === iso;
           const end = new Date(slot.getTime() + duration * 60_000);
@@ -606,26 +638,24 @@ export function StepTime() {
               className={cx(active && 'ring-2 ring-[var(--c-accent)]')}
             >
               <div className="flex items-center justify-between gap-[var(--space-lg)]">
-                <p className="tabular text-[17px] leading-[26px]">
-                  {slot.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
-                </p>
+                <p className="tabular text-[17px] leading-[26px]">{timeLabel.format(slot)}</p>
                 <p className="tabular text-[13px] leading-[19px] text-[var(--c-ink-subtle)]">
-                  until {end.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
+                  {multiDay ? 'all day' : `until ${timeLabel.format(end)}`}
                 </p>
               </div>
             </Card>
           );
         })}
-        {slots.length === 0 && (
+        {selected.slots.length === 0 && (
           <p className="text-[14px] leading-[21px] text-[var(--c-ink-muted)]">
-            Nothing that day will fit a job this long. Try another.
+            Nothing open that day fits this job. Try another.
           </p>
         )}
       </div>
 
       <DemoNote>
-        Slot lengths come from the live pricing engine. Beezy&rsquo;s own calendar isn&rsquo;t
-        connected yet, so the time is a request until Beezy confirms it.
+        Times booked in the app are never offered twice. Jobs Beezy took by phone or text
+        aren&rsquo;t in here yet, so the time is a request until he confirms it.
       </DemoNote>
     </>
   );
@@ -711,6 +741,7 @@ const fullDate = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
   hour: 'numeric',
   minute: '2-digit',
+  timeZone: BUSINESS_TIME_ZONE,
 });
 
 export function StepConfirm() {

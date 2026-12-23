@@ -14,6 +14,7 @@ import {
 } from '../../components/ui';
 import { useData, useRequests, useServices } from '../../app/data';
 import { CONDITION_COPY, formatDuration, formatMoney } from '../../core/pricing';
+import { BUSINESS_TIME_ZONE } from '../../core/schedule';
 import { STATUS_LABEL } from '../../core/rows';
 import type { BookingStatus } from '../../core/types';
 
@@ -23,6 +24,7 @@ const when = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
   hour: 'numeric',
   minute: '2-digit',
+  timeZone: BUSINESS_TIME_ZONE,
 });
 
 const TONE: Record<BookingStatus, 'warning' | 'success' | 'accent' | 'neutral'> = {

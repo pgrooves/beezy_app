@@ -39,7 +39,7 @@ and Chauffeur, which is scoped and coming next
 | 1 | Repo, PWA pipeline, CI → Pages, Supabase base schema, docs | Done |
 | 2 | Navigable shell: both tab bars, every screen, live pricing on fixtures | Done |
 | 3 | Supabase auth, real data, account deletion | **Done** — sign-in waits on the credentials items in [PROGRESS.md](docs/PROGRESS.md) |
-| 4 | Square deposits, Google Calendar, confirmation email | Next |
+| 4 | Square deposits, Apple Calendar, confirmation email | Next |
 | 5 | Today, Schedule, Jobs pipeline, Clients, photo checklists | |
 | 6 | Subscriptions | |
 | 7 | Reporting | |

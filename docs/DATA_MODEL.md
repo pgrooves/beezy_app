@@ -17,11 +17,15 @@ Migrations live in `supabase/migrations/`, numbered, never edited once applied.
 | Table | Purpose | Migration |
 |---|---|---|
 | `profiles` | One row per auth user. Role drives the shell and every policy. | 0001 |
-| `services` | The service menu. Seeded from beezynola.com. | 0001 |
+| `services` | The service menu. Seeded from beezynola.com; `max_price_cents` is the top of the published range. | 0001, 0007 |
 | `vehicles` | The car, not just the customer. | 0001 |
 | `tester_allowlist` | Beta signup gate, enforced by a trigger on `auth.users` since 0004; carries the invited role since 0005. **Remove before submission.** | 0001, 0004, 0005 |
-| `bookings` | A requested or completed job. Customer may create (as `requested`) and cancel only; shape enforced by `private.guard_booking_write()`. Survives account deletion anonymised. | 0005 |
+| `bookings` | A requested or completed job. Customer may create (as `requested`) and cancel only; shape enforced by `private.guard_booking_write()`. Survives account deletion anonymised. `holds` is the time a live booking occupies plus the 20-minute gap; `bookings_no_overlap` stops two sharing it. | 0005, 0007 |
 | `photos` | Condition photos now; before/after and damage in Phase 5. Files in the private `photos` bucket at `<owner>/<booking>/<file>`. | 0005 |
+
+`public.busy_times(start, end)` tells a signed-in customer when Beezy is
+already booked, up to 60 days out, and returns start and end times only
+(0007, DECISIONS.md#0026).
 
 ### Planned
 
@@ -145,7 +149,7 @@ Disclosed in the privacy policy and in the deletion confirmation copy.
 |---|---|---|---|
 | Supabase | Everything above | Database, auth, storage | 1 |
 | Square | Name, email, phone, amounts, tokens | Payments — system of record for money | 4 |
-| Google Calendar | Job title, time, address, client name, phone | Beezy's day-to-day calendar | 4 |
+| Apple iCloud Calendar | Job title, time, address, client name, phone | Beezy's working calendar, shared with his employees | 4 |
 | Resend | Email, name, booking details | Transactional email | 4 |
 | NHTSA vPIC | VIN only, and only when the customer taps *Look up* | Decode to year/make/model | 3 (live) |
 | Twilio | Phone, message body | SMS reminders and two-way | 8 |

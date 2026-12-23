@@ -13,11 +13,9 @@ import type {
   Booking,
   Client,
   Job,
-  Payment,
   Photo,
   Plan,
   Service,
-  Subscription,
   Vehicle,
 } from './types';
 
@@ -48,6 +46,7 @@ export const SERVICES: Service[] = [
     name: 'Express Wash',
     summary: 'The weekly reset. Clean inside and out, done in a couple of hours.',
     basePriceCents: 10000,
+    maxPriceCents: 13000,
     baseDurationMinutes: 120,
     isAddon: false,
     isPremium: false,
@@ -67,6 +66,7 @@ export const SERVICES: Service[] = [
     name: 'Luxe Wash',
     summary: 'Everything in the Express, plus protection on the paint and a proper interior blowout.',
     basePriceCents: 14000,
+    maxPriceCents: 17000,
     baseDurationMinutes: 180,
     isAddon: false,
     isPremium: false,
@@ -84,6 +84,7 @@ export const SERVICES: Service[] = [
     name: 'Beezy Wash',
     summary: 'The full treatment. Every surface in the car conditioned and protected.',
     basePriceCents: 20000,
+    maxPriceCents: 30000,
     baseDurationMinutes: 270,
     isAddon: false,
     isPremium: false,
@@ -639,51 +640,6 @@ export const PLANS: Plan[] = [
       '15% off every service',
       'Beezy answers a dedicated line for Black members',
     ],
-  },
-];
-
-export const DEMO_SUBSCRIPTION: Subscription = {
-  planTier: 'signature',
-  status: 'active',
-  creditsRemaining: 1,
-  creditsPerCycle: 2,
-  renewsAt: at(11),
-};
-
-// ---------------------------------------------------------------------------
-// Payments
-// ---------------------------------------------------------------------------
-
-export const PAYMENTS: Payment[] = [
-  {
-    id: 'pay-1',
-    bookingId: 'bk-100',
-    amountCents: 4000,
-    kind: 'deposit',
-    status: 'paid',
-    paidAt: at(-2),
-    cardBrand: 'Visa',
-    cardLast4: '4242',
-  },
-  {
-    id: 'pay-2',
-    bookingId: 'bk-099',
-    amountCents: 42500,
-    kind: 'balance',
-    status: 'paid',
-    paidAt: at(-26),
-    cardBrand: 'Visa',
-    cardLast4: '4242',
-  },
-  {
-    id: 'pay-3',
-    bookingId: 'bk-098',
-    amountCents: 11500,
-    kind: 'balance',
-    status: 'paid',
-    paidAt: at(-54),
-    cardBrand: 'Amex',
-    cardLast4: '1008',
   },
 ];
 

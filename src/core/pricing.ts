@@ -14,6 +14,7 @@
  *      "x1.35"; everybody understands "+$70 because it's a big truck". So the
  *      engine computes with multipliers and emits line items in dollars.
  */
+import { FREE_TRAVEL_CITIES } from './travel';
 import type {
   BodyType,
   ConditionTier,
@@ -111,10 +112,6 @@ export const SURCHARGES: Record<SurchargeCode, { label: string; detail: string; 
   },
 };
 
-/** Travel beyond the included radius. */
-export const INCLUDED_RADIUS_MILES = 20;
-export const PER_MILE_CENTS = 175;
-
 /** Percentage of the estimate taken at booking. The anti-no-show lever. */
 export const DEPOSIT_PERCENT = 20;
 
@@ -127,8 +124,8 @@ export interface QuoteInput {
   vehicle: Pick<Vehicle, 'bodyType' | 'thirdRow' | 'make' | 'model'>;
   condition: ConditionTier;
   surcharges?: SurchargeCode[];
-  /** Distance from base, for the travel line. */
-  travelMiles?: number;
+  /** Flat fee outside the free towns; see travel.ts. */
+  travelFeeCents?: number;
   /** Subscription discount on add-ons, as a percentage. */
   addonDiscountPercent?: number;
 }
@@ -136,22 +133,35 @@ export interface QuoteInput {
 /** Round to whole dollars — cents on a quote read as false precision. */
 const toWholeDollars = (cents: number) => Math.round(cents / 100) * 100;
 
+const withinRange = (service: Service, cents: number) =>
+  Math.min(service.maxPriceCents ?? Infinity, Math.max(service.basePriceCents, toWholeDollars(cents)));
+
+export const listTowns = (towns: readonly string[]) =>
+  `${towns.slice(0, -1).join(', ')} and ${towns.at(-1)}`;
+
 export function buildQuote(input: QuoteInput): Quote {
-  const { services, vehicle, condition, surcharges = [], travelMiles = 0 } = input;
+  const { services, vehicle, condition, surcharges = [], travelFeeCents = 0 } = input;
   const lines: LineItem[] = [];
 
   const size = sizeClassFor(vehicle);
   const sizeMultiplier = SIZE_MULTIPLIER[size];
   const conditionMultiplier = CONDITION_MULTIPLIER[condition];
 
-  const base = services.reduce((sum, s) => sum + s.basePriceCents, 0);
+  // Beezy publishes a range per service, so size and condition move the price
+  // within it and never outside: a menu that says $100 to $130 must not quote
+  // $90 or $180. Clamped per service, because each has its own range.
+  let sizeDelta = 0;
+  let conditionDelta = 0;
   for (const service of services) {
     lines.push({ label: service.name, amountCents: service.basePriceCents });
+    const sized = withinRange(service, service.basePriceCents * sizeMultiplier);
+    const conditioned = withinRange(service, sized * conditionMultiplier);
+    sizeDelta += sized - service.basePriceCents;
+    conditionDelta += conditioned - sized;
   }
 
   // Presented as a positive adjustment against the base, so the customer reads
   // "+$70 for a big truck" rather than a multiplier they have to interpret.
-  const sizeDelta = toWholeDollars(base * sizeMultiplier - base);
   if (sizeDelta !== 0) {
     lines.push({
       label: `${vehicle.make} ${vehicle.model}`,
@@ -160,8 +170,6 @@ export function buildQuote(input: QuoteInput): Quote {
     });
   }
 
-  const afterSize = base + sizeDelta;
-  const conditionDelta = toWholeDollars(afterSize * conditionMultiplier - afterSize);
   if (conditionDelta !== 0) {
     lines.push({
       label: `${CONDITION_COPY[condition].label} condition`,
@@ -183,22 +191,24 @@ export function buildQuote(input: QuoteInput): Quote {
     }
   }
 
-  const extraMiles = Math.max(0, Math.ceil(travelMiles - INCLUDED_RADIUS_MILES));
-  if (extraMiles > 0) {
+  if (travelFeeCents > 0) {
     lines.push({
       label: 'Travel',
-      detail: `${extraMiles} mi beyond the ${INCLUDED_RADIUS_MILES} mi service area`,
-      amountCents: extraMiles * PER_MILE_CENTS,
+      detail: `Outside ${listTowns(FREE_TRAVEL_CITIES)}`,
+      amountCents: travelFeeCents,
     });
   }
 
   const subtotalCents = lines.reduce((sum, l) => sum + l.amountCents, 0);
 
-  const estimatedMinutes = Math.round(
-    services.reduce((sum, s) => sum + s.baseDurationMinutes, 0) *
-      sizeMultiplier *
-      conditionMultiplier,
-  );
+  // Up to the next quarter hour: this is the time held on Beezy's calendar.
+  const estimatedMinutes =
+    Math.ceil(
+      (services.reduce((sum, s) => sum + s.baseDurationMinutes, 0) *
+        sizeMultiplier *
+        conditionMultiplier) /
+        15,
+    ) * 15;
 
   const needsReview =
     condition === REVIEW_TIER || surcharges.includes('biohazard');
@@ -224,6 +234,12 @@ export function formatMoney(cents: number): string {
     minimumFractionDigits: Number.isInteger(dollars) ? 0 : 2,
     maximumFractionDigits: 2,
   })}`;
+}
+
+/** "$100–$130" where Beezy publishes a range, "$399+" where he does not. */
+export function formatPriceRange(service: Pick<Service, 'basePriceCents' | 'maxPriceCents'>): string {
+  const from = formatMoney(service.basePriceCents);
+  return service.maxPriceCents ? `${from}–${formatMoney(service.maxPriceCents)}` : `${from}+`;
 }
 
 export function formatDuration(minutes: number): string {

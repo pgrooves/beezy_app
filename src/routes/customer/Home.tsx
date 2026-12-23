@@ -6,6 +6,7 @@ import { useSession } from '../../app/session';
 import { firstName } from '../../core/profile';
 import { assetUrl } from '../../lib/assets';
 import { formatMoney } from '../../core/pricing';
+import { BUSINESS_TIME_ZONE } from '../../core/schedule';
 import { photoPairs } from '../../core/fixtures';
 import { LineSwitch } from '../../components/nav/LineSwitch';
 import type { Booking } from '../../core/types';
@@ -14,8 +15,13 @@ const dayFormat = new Intl.DateTimeFormat('en-US', {
   weekday: 'long',
   month: 'short',
   day: 'numeric',
+  timeZone: BUSINESS_TIME_ZONE,
 });
-const timeFormat = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
+const timeFormat = new Intl.DateTimeFormat('en-US', {
+  hour: 'numeric',
+  minute: '2-digit',
+  timeZone: BUSINESS_TIME_ZONE,
+});
 
 function countdown(iso: string): string {
   const days = Math.round((new Date(iso).getTime() - Date.now()) / 86_400_000);
@@ -97,8 +103,7 @@ function Welcome() {
       <ScreenHeader eyebrow="Mobile detailing" title="Beezy" action={<LineSwitch line="detailing" />} />
 
       <p className="mt-[var(--space-lg)] text-[17px] leading-[26px] text-[var(--c-ink-muted)]">
-        Make life easy, call Beezy. We come to your driveway anywhere in Greater New Orleans —
-        no water or power needed.
+        Make life easy, call Beezy. We come to your driveway, with our own water and power.
       </p>
 
       {pair && (

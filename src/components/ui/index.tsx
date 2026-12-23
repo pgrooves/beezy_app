@@ -214,6 +214,7 @@ export function Button({
   children,
   onClick,
   to,
+  href,
   variant = 'primary',
   full,
   disabled,
@@ -222,6 +223,8 @@ export function Button({
   children: ReactNode;
   onClick?: () => void;
   to?: string;
+  /** Hands off to another app: `sms:`, `tel:`, `mailto:`. */
+  href?: string;
   variant?: ButtonVariant;
   full?: boolean;
   disabled?: boolean;
@@ -238,6 +241,13 @@ export function Button({
       <Link to={to} className={classes}>
         {children}
       </Link>
+    );
+  }
+  if (href && !disabled) {
+    return (
+      <a href={href} className={classes}>
+        {children}
+      </a>
     );
   }
   return (

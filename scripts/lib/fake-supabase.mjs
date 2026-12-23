@@ -73,8 +73,10 @@ export const TOUR_IDS = {
   request: '20000000-0000-4000-8000-000000000003',
 };
 
+const MAX_PRICE = { 'express-wash': 13000, 'luxe-wash': 17000, 'beezy-wash': 30000 };
+
 const service = (id, slug, name, price, minutes, addon, premium, image, includes) => ({
-  id, slug, name, summary: `${name} — the tour's copy.`, base_price_cents: price,
+  id, slug, name, summary: `${name} — the tour's copy.`, base_price_cents: price, max_price_cents: MAX_PRICE[slug] ?? null,
   base_duration_minutes: minutes, is_addon: addon, is_premium: premium,
   image_path: image, includes,
 });
@@ -112,6 +114,17 @@ function bookingsFor(clientId) {
   ];
 }
 
+/** One job on the first working day from tomorrow, 10 to 12 in New Orleans. */
+function busyTimes() {
+  const chicago = (d, options) => d.toLocaleString('en-US', { timeZone: 'America/Chicago', ...options });
+  let d = new Date(Date.now() + day);
+  if (chicago(d, { weekday: 'short' }) === 'Sun') d = new Date(d.getTime() + day);
+  // Step to 10:00 local by whole minutes, so no offset is assumed.
+  const [h, m] = chicago(d, { hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).split(':').map(Number);
+  const start = new Date(Math.floor(d.getTime() / 60_000) * 60_000 + (600 - (h * 60 + m)) * 60_000);
+  return [{ starts_at: start.toISOString(), ends_at: new Date(start.getTime() + 120 * 60_000).toISOString() }];
+}
+
 function requestsForStaff() {
   return [
     { ...booking(TOUR_IDS.request, 'c1', null, '2022 Ford F-150', SERVICES[0].id, 2, 12, 'requested', 13800), client: { full_name: 'Marcus Boudreaux', phone: '5045550142', email: 'marcus@example.com' } },
@@ -123,10 +136,14 @@ function requestsForStaff() {
  * Sign the page in as `role` ('customer' | 'owner' | 'tech'), or pass null to
  * browse signed out. Call before the first navigation.
  *
+ * `loseFirstSlot` rejects the first booking sent, as the database does when
+ * another customer took that time a moment earlier (0007).
+ *
  * Returns a list that collects any Supabase request the stub did not expect.
  */
-export async function useFakeSupabase(page, role) {
+export async function useFakeSupabase(page, role, { loseFirstSlot = false } = {}) {
   const unexpected = [];
+  const busy = busyTimes();
   const user = role ? fakeUser(role) : null;
 
   if (user) {
@@ -181,6 +198,8 @@ export async function useFakeSupabase(page, role) {
     if (profileRow) {
       if (url.pathname === '/rest/v1/profiles') return rows([profileRow]);
 
+      if (url.pathname === '/rest/v1/rpc/busy_times') return json(200, busy);
+
       if (url.pathname === '/rest/v1/vehicles') {
         if (method === 'GET') return rows(vehiclesFor(user.id));
         if (method === 'DELETE') return route.fulfill({ status: 204 });
@@ -193,6 +212,12 @@ export async function useFakeSupabase(page, role) {
         if (method === 'GET') return rows(staffQuery ? requestsForStaff() : bookingsFor(user.id));
         if (method === 'POST') {
           const sent = body();
+          if (loseFirstSlot) {
+            loseFirstSlot = false;
+            const ends = new Date(sent.scheduled_at).getTime() + sent.duration_minutes * 60_000;
+            busy.push({ starts_at: sent.scheduled_at, ends_at: new Date(ends).toISOString() });
+            return json(409, { code: '23P01', message: 'conflicting key value violates exclusion constraint "bookings_no_overlap"' });
+          }
           return json(201, { ...booking('20000000-0000-4000-8000-0000000000aa', user.id, sent.vehicle_id, '', SERVICES[0].id, 2, 9, 'requested', 0), ...sent, status: 'requested' });
         }
         if (method === 'PATCH') return json(200, { ...bookingsFor(user.id)[0], ...body() });

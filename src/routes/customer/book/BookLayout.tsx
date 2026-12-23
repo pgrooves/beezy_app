@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Navigate, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { BOOKING_STEPS, useBooking, type StepPath } from '../../../app/booking';
-import { useServices, useVehicles } from '../../../app/data';
+import { useData, useServices, useVehicles } from '../../../app/data';
 import { formatMoney } from '../../../core/pricing';
 import { cx } from '../../../components/ui/cx';
 import { platform } from '../../../lib/platform';
@@ -25,6 +25,8 @@ export function BookLayout() {
   // The quote reads the live menu and garage, so re-render when they arrive.
   const { state: servicesState } = useServices();
   const { state: vehiclesState } = useVehicles();
+  // As does which times are open.
+  useData((s) => s.busy);
   const [params] = useSearchParams();
   const [error, setError] = useState<string | null>(null);
   const quote = booking.quote();

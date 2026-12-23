@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Button, Card, Chip, DemoNote, ListRow, Screen, ScreenHeader, SectionHeader, Stat } from '../../components/ui';
 import { cx } from '../../components/ui/cx';
-import { formatDuration, formatMoney } from '../../core/pricing';
+import { formatDuration, formatMoney, formatPriceRange, listTowns } from '../../core/pricing';
+import { GAP_MINUTES } from '../../core/schedule';
+import { FREE_TRAVEL_CITIES, TRAVEL_FEE_CENTS } from '../../core/travel';
 import {
   BOOKING_FUNNEL,
   CLIENTS,
@@ -112,7 +114,7 @@ export function Schedule() {
       </Card>
 
       <DemoNote>
-        Drag-to-reschedule and two-way Google Calendar sync are third-party work, saved for after
+        Drag-to-reschedule and two-way Apple Calendar sync are third-party work, saved for after
         the shell.
       </DemoNote>
     </Screen>
@@ -296,7 +298,7 @@ export function ServiceMenuEditor() {
               detail={`${formatDuration(service.baseDurationMinutes)} · ${service.isAddon ? 'Add-on' : 'Base service'}`}
               onClick={() => {}}
               trailing={
-                <span className="tabular text-[14px]">{formatMoney(service.basePriceCents)}+</span>
+                <span className="tabular text-[14px]">{formatPriceRange(service)}</span>
               }
             />
           ))}
@@ -468,9 +470,14 @@ export function BusinessSettings() {
         <div className="px-[var(--space-xl)]">
           <ListRow label="Business name" trailing={<span className="text-[14px] text-[var(--c-ink-muted)]">Beezy Luxury Detailing</span>} />
           <ListRow label="Phone" trailing={<span className="tabular text-[14px] text-[var(--c-ink-muted)]">504-609-0914</span>} />
-          <ListRow label="Service radius" trailing={<span className="tabular text-[14px] text-[var(--c-ink-muted)]">20 mi</span>} />
+          <ListRow label="Hours" trailing={<span className="tabular text-[14px] text-[var(--c-ink-muted)]">Mon to Sat, 7 to 5</span>} />
+          <ListRow label="Between jobs" trailing={<span className="tabular text-[14px] text-[var(--c-ink-muted)]">{GAP_MINUTES} min</span>} />
           <ListRow label="Deposit" trailing={<span className="tabular text-[14px] text-[var(--c-ink-muted)]">20%</span>} />
-          <ListRow label="Travel fee" trailing={<span className="tabular text-[14px] text-[var(--c-ink-muted)]">$1.75/mi</span>} />
+          <ListRow
+            label="Travel fee"
+            detail={`Free in ${listTowns(FREE_TRAVEL_CITIES)}`}
+            trailing={<span className="tabular text-[14px] text-[var(--c-ink-muted)]">{formatMoney(TRAVEL_FEE_CENTS)}</span>}
+          />
         </div>
       </Card>
     </Screen>
@@ -479,7 +486,7 @@ export function BusinessSettings() {
 
 const INTEGRATIONS = [
   ['Square', 'Payments, bookings and subscriptions', false],
-  ['Google Calendar', "Mirror of Beezy's working calendar", false],
+  ['Apple Calendar', "Beezy's shared team calendar", false],
   ['Email', 'Confirmations, reminders and receipts', false],
   ['SMS', 'Reminders and two-way messaging', false],
 ] as const;

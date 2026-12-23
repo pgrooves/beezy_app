@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 import { buildQuote } from '../core/pricing';
+import { isSlotOpen } from '../core/schedule';
+import { travelFeeCents } from '../core/travel';
 import { releasePhoto, useData, type SlotPhoto } from './data';
 import { useSession } from './session';
 import type { CapturedPhoto } from '../lib/platform';
@@ -44,12 +46,9 @@ interface BookingDraft {
   surcharges: SurchargeCode[];
   photos: ConditionPhoto[];
   address?: ServiceAddress;
-  /**
-   * Distance from base for the travel line. A flat in-radius figure until the
-   * maps provider can measure it; inside the included radius it adds nothing.
-   */
-  travelMiles: number;
   scheduledAt?: string;
+  /** The time picked was booked by someone else before this was sent. */
+  slotLost?: boolean;
   /** Set once the request has been saved. */
   submitted?: { bookingId: string; failedPhotos: number };
 }
@@ -86,7 +85,6 @@ const initial = (): BookingDraft => ({
   condition: 'moderate',
   surcharges: [],
   photos: PHOTO_SLOTS.map((p) => ({ ...p })),
-  travelMiles: 12,
 });
 
 const serviceById = (id: string) => useData.getState().services.find((s) => s.id === id);
@@ -131,7 +129,7 @@ export const useBooking = create<BookingState>((set, get) => ({
     })),
 
   setAddress: (address) => set({ address }),
-  setScheduledAt: (scheduledAt) => set({ scheduledAt }),
+  setScheduledAt: (scheduledAt) => set({ scheduledAt, slotLost: false }),
 
   async submit() {
     const s = get();
@@ -157,14 +155,18 @@ export const useBooking = create<BookingState>((set, get) => ({
       photos,
     );
     set({ submitting: false });
-    if (result.error || !result.data) return result.error ?? 'Your booking wasn’t sent.';
+    if (result.error || !result.data) {
+      // The layout sends them back to the time step; say why once they land.
+      if (!get().canAdvance('time')) set({ scheduledAt: undefined, slotLost: true });
+      return result.error ?? 'Your booking wasn’t sent.';
+    }
     set({ submitted: { bookingId: result.data.booking.id, failedPhotos: result.data.failedPhotos } });
     return null;
   },
 
   reset: () => {
     get().photos.forEach((p) => p.photo && releasePhoto(p.photo));
-    set({ ...initial(), submitted: undefined, vehicleId: undefined, address: undefined, scheduledAt: undefined });
+    set({ ...initial(), submitted: undefined, vehicleId: undefined, address: undefined, scheduledAt: undefined, slotLost: false });
   },
 
   quote: () => {
@@ -177,7 +179,7 @@ export const useBooking = create<BookingState>((set, get) => ({
       vehicle,
       condition: s.condition,
       surcharges: s.surcharges,
-      travelMiles: s.travelMiles,
+      travelFeeCents: travelFeeCents(s.address?.city ?? ''),
     });
   },
 
@@ -192,9 +194,17 @@ export const useBooking = create<BookingState>((set, get) => ({
       case 'condition':
         return s.photos.filter((p) => p.photo).length >= MIN_PHOTOS;
       case 'location':
-        return !!s.address?.line1.trim();
+        // The town sets the travel fee, so it cannot be left blank.
+        return !!s.address?.line1.trim() && !!s.address.city.trim();
       case 'time':
-        return !!s.scheduledAt && new Date(s.scheduledAt).getTime() > Date.now();
+        // Once sent, the slot is taken — by this booking.
+        if (s.submitted) return true;
+        // Re-checked rather than remembered: a bigger job may no longer fit
+        // the time picked for a smaller one.
+        return (
+          !!s.scheduledAt &&
+          isSlotOpen(s.scheduledAt, s.quote()?.estimatedMinutes ?? 0, useData.getState().busy, new Date())
+        );
       case 'review':
         return !!s.quote();
       case 'confirm':

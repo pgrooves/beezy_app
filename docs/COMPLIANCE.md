@@ -98,8 +98,8 @@ and permanently:
 Sign-in is required only at booking, garage, and payment — all of which are
 account-bound by nature.
 
-In the app, `SignedIn` in `src/app/App.tsx` guards garage, booking, plan,
-invoices, messages, referral, notifications and profile; everything else is
+In the app, `SignedIn` in `src/app/App.tsx` guards garage, booking
+and profile; everything else is
 open. The signed-out home is a front door to the gallery, About, service area
 and FAQ, not a sign-in wall.
 

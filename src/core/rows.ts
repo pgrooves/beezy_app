@@ -28,6 +28,7 @@ export interface ServiceRow {
   name: string;
   summary: string;
   base_price_cents: number;
+  max_price_cents: number | null;
   base_duration_minutes: number;
   is_addon: boolean;
   is_premium: boolean;
@@ -36,7 +37,7 @@ export interface ServiceRow {
 }
 
 export const SERVICE_COLUMNS =
-  'id, slug, name, summary, base_price_cents, base_duration_minutes, is_addon, is_premium, image_path, includes';
+  'id, slug, name, summary, base_price_cents, max_price_cents, base_duration_minutes, is_addon, is_premium, image_path, includes';
 
 export function serviceFromRow(row: ServiceRow): Service {
   return {
@@ -45,6 +46,7 @@ export function serviceFromRow(row: ServiceRow): Service {
     name: row.name,
     summary: row.summary,
     basePriceCents: row.base_price_cents,
+    maxPriceCents: row.max_price_cents ?? undefined,
     baseDurationMinutes: row.base_duration_minutes,
     isAddon: row.is_addon,
     isPremium: row.is_premium,

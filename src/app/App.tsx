@@ -30,11 +30,8 @@ import {
   AppearanceScreen,
   BookingDetail,
   FaqScreen,
-  InvoicesScreen,
   MessagesScreen,
-  NotificationsScreen,
   PlanScreen,
-  ReferralScreen,
   ServiceAreaScreen,
 } from '../routes/customer/more';
 
@@ -102,11 +99,8 @@ export default function App() {
           <Route path="/garage/:vehicleId" element={<SignedIn><VehicleDetail /></SignedIn>} />
           <Route path="/garage/:vehicleId/edit" element={<SignedIn><VehicleForm /></SignedIn>} />
           <Route path="/booking/:bookingId" element={<SignedIn><BookingDetail /></SignedIn>} />
-          <Route path="/plan" element={<SignedIn><PlanScreen /></SignedIn>} />
-          <Route path="/invoices" element={<SignedIn><InvoicesScreen /></SignedIn>} />
-          <Route path="/messages" element={<SignedIn><MessagesScreen /></SignedIn>} />
-          <Route path="/referral" element={<SignedIn><ReferralScreen /></SignedIn>} />
-          <Route path="/settings/notifications" element={<SignedIn><NotificationsScreen /></SignedIn>} />
+          <Route path="/plan" element={<PlanScreen />} />
+          <Route path="/messages" element={<MessagesScreen />} />
           <Route path="/settings/profile" element={<SignedIn><ProfileScreen /></SignedIn>} />
 
           {/* Booking flow — its own full-screen layout inside the shell.

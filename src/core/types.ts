@@ -55,6 +55,8 @@ export interface Service {
   summary: string;
   /** Floor price in cents for a standard sedan in light condition. */
   basePriceCents: number;
+  /** Top of the published range. Absent when Beezy publishes no ceiling. */
+  maxPriceCents?: number;
   baseDurationMinutes: number;
   /** Attachable to another service rather than booked alone. */
   isAddon: boolean;

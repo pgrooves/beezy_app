@@ -967,6 +967,59 @@ the same total, and its request button is disabled.
 
 ---
 
+## 0026 — Beezy's real rules, and the database refuses a double booking
+
+**Date:** 2026-12-23 · **Status:** Active · Migration `0007`
+
+**Context.** Brandon answered the questions in the ledger: a printed menu
+with price ranges, hours of 7 to 5 Monday to Saturday, 20 minutes between
+jobs, no travel fee in New Orleans, Metairie, Kenner and Luling and $45
+elsewhere. He keeps an Apple calendar shared with his employees, and wants
+customers to see what is taken so nobody overbooks.
+
+**Decisions.**
+
+1. **A quote never leaves the published range.** The size and condition
+   multipliers produced $90 to $248 for a wash printed as $100 to $130. They
+   still decide where in the range a job falls, clamped per service.
+   Services with no published ceiling (`max_price_cents` null) keep the
+   multipliers and a floor. Pet hair and sand stay as separate lines on top;
+   Brandon has not confirmed those amounts, nor the 20% deposit.
+
+2. **Overlap is an exclusion constraint, not a check.** Two customers
+   sending the same slot in the same second both pass any check that reads
+   first. `requested` holds the time as well as `confirmed`, or two requests
+   could still collide; declining or cancelling frees it.
+
+3. **One job at a time.** Brandon has employees, so this may be too strict.
+   It is the safe default: the failure is a missed slot, not two customers
+   promised the same hour. Running crews in parallel means adding a crew to
+   the booking and to the constraint. Waiting on Brandon.
+
+4. **Customers learn when Beezy is busy and nothing else.** `busy_times()`
+   returns start and end. Names, addresses and services stay behind RLS.
+
+5. **Travel goes by the town typed.** No maps provider or key. Towns between
+   the four, like Gretna or Harahan, are charged, which is what Brandon's
+   words say taken literally. Waiting on him to confirm.
+
+6. **Hours are checked in New Orleans time, in both places.** The app offers
+   slots (`src/core/schedule.ts`) and the guard trigger refuses others. Staff
+   may book outside them. A job longer than ten hours starts at 7.
+
+7. **Screens that showed one person's fake data as everyone's are gone:**
+   invoices, referrals, notifications, and the membership plan, now *Monthly
+   detailing* with a button that texts Beezy. They return when they are real.
+
+**Apple Calendar, next.** iCloud has no web API like Google's; the way in is
+CalDAV with an app-specific password, held as an edge function secret. That
+gives both directions: jobs taken by phone block times in the app, and app
+bookings land on the team's calendar. Until then the app knows only its own
+bookings, and says so. A public calendar link was rejected: anyone holding
+it could read customers' names and addresses.
+
+---
+
 ## Open — Nav labels fail AA over photography
 
 **Date:** 2026-09-14 · **Status:** Open, found by #0017

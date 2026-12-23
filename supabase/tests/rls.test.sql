@@ -258,6 +258,14 @@ begin
     'service includes seeded';
 end $$;
 
+-- A New Orleans wall-clock time on a working day at least `days` ahead, so
+-- the suite passes whatever day and hour it runs. Sunday moves to Monday.
+create function public.test_slot(days int, at time) returns timestamptz
+language sql stable as $$
+  select ((d + case when extract(dow from d) = 0 then 1 else 0 end) + at) at time zone 'America/Chicago'
+  from (select (now() at time zone 'America/Chicago')::date + days as d) x
+$$;
+
 -- Fixtures for bookings.
 create temp table ids as
   select
@@ -276,7 +284,7 @@ begin
   insert into public.bookings (client_id, vehicle_id, vehicle_label, service_ids, condition,
     address_line1, city, postal_code, scheduled_at, duration_minutes, subtotal_cents, deposit_cents)
   values (auth.uid(), v, '2023 Porsche Macan', array[s], 'moderate',
-    '1428 Napoleon Ave', 'New Orleans', '70115', now() + interval '3 days', 180, 15000, 3000)
+    '1428 Napoleon Ave', 'New Orleans', '70115', public.test_slot(3, '09:00'), 180, 15000, 3000)
   returning id into b;
   assert (select status from public.bookings where id = b) = 'requested', 'starts requested';
 
@@ -297,7 +305,7 @@ begin
   begin
     insert into public.bookings (client_id, vehicle_id, vehicle_label, service_ids, condition,
       address_line1, scheduled_at, duration_minutes, subtotal_cents, deposit_cents, status)
-    values (auth.uid(), v, 'x', array[s], 'light', 'a', now() + interval '1 day', 60, 1, 0, 'confirmed');
+    values (auth.uid(), v, 'x', array[s], 'light', 'a', public.test_slot(1, '09:00'), 60, 1, 0, 'confirmed');
     raise exception 'FAILED: customer self-confirmed';
   exception when insufficient_privilege then null;
   end;
@@ -306,7 +314,7 @@ begin
     insert into public.bookings (client_id, vehicle_id, vehicle_label, service_ids, condition,
       address_line1, scheduled_at, duration_minutes, subtotal_cents, deposit_cents)
     values ('00000000-0000-0000-0000-00000000000b', v, 'x', array[s], 'light', 'a',
-      now() + interval '1 day', 60, 1, 0);
+      public.test_slot(1, '09:00'), 60, 1, 0);
     raise exception 'FAILED: customer booked for someone else';
   exception when insufficient_privilege then null;
   end;
@@ -314,7 +322,7 @@ begin
   begin
     insert into public.bookings (client_id, vehicle_id, vehicle_label, service_ids, condition,
       address_line1, scheduled_at, duration_minutes, subtotal_cents, deposit_cents)
-    values (auth.uid(), ov, 'x', array[s], 'light', 'a', now() + interval '1 day', 60, 1, 0);
+    values (auth.uid(), ov, 'x', array[s], 'light', 'a', public.test_slot(1, '09:00'), 60, 1, 0);
     raise exception 'FAILED: customer booked someone else''s car';
   exception when insufficient_privilege then null;
   end;
@@ -322,7 +330,7 @@ begin
   begin
     insert into public.bookings (client_id, vehicle_id, vehicle_label, service_ids, condition,
       address_line1, scheduled_at, duration_minutes, subtotal_cents, deposit_cents)
-    values (auth.uid(), v, 'x', array[gen_random_uuid()], 'light', 'a', now() + interval '1 day', 60, 1, 0);
+    values (auth.uid(), v, 'x', array[gen_random_uuid()], 'light', 'a', public.test_slot(1, '09:00'), 60, 1, 0);
     raise exception 'FAILED: booked a service that does not exist';
   exception when foreign_key_violation then null;
   end;
@@ -337,7 +345,7 @@ begin
 
   insert into public.bookings (client_id, vehicle_id, vehicle_label, service_ids, condition,
     address_line1, scheduled_at, duration_minutes, subtotal_cents, deposit_cents)
-  values (auth.uid(), v, 'x', array[s], 'light', 'a', now() + interval '1 day', 60, 15000, 3000)
+  values (auth.uid(), v, 'x', array[s], 'light', 'a', public.test_slot(1, '09:00'), 60, 15000, 3000)
   returning id into b;
 
   begin
@@ -361,6 +369,111 @@ begin
   begin
     delete from public.bookings where id = b;
     raise exception 'FAILED: customer deleted a booking';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+rollback;
+
+-- ---------------------------------------------------------------------------
+-- 0007: working hours, no overlaps, and busy times that reveal nothing else
+-- ---------------------------------------------------------------------------
+
+begin;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+do $$
+declare
+  v uuid := (select other_vehicle from ids); s uuid := (select express from ids);
+  day date := (public.test_slot(10, '12:00') at time zone 'America/Chicago')::date;
+  sunday date := day + (7 - extract(dow from day)::int);
+  t record;
+begin
+  for t in
+    select * from (values
+      ('a Sunday',            sunday + time '09:00', 60),
+      ('before opening',      day + time '06:30',    60),
+      ('finishing after 5',   day + time '15:30',    120),
+      ('a long job mid-day',  day + time '09:00',    700)
+    ) as x(label, starts, mins)
+  loop
+    begin
+      insert into public.bookings (client_id, vehicle_id, vehicle_label, service_ids, condition,
+        address_line1, scheduled_at, duration_minutes, subtotal_cents, deposit_cents)
+      values (auth.uid(), v, 'x', array[s], 'light', 'a',
+        t.starts at time zone 'America/Chicago', t.mins, 1, 0);
+      raise exception 'FAILED: booked %', t.label;
+    exception when check_violation then null;
+    end;
+  end loop;
+
+  -- The edges are allowed: finishing at exactly 5, and a long job at opening.
+  insert into public.bookings (client_id, vehicle_id, vehicle_label, service_ids, condition,
+    address_line1, scheduled_at, duration_minutes, subtotal_cents, deposit_cents)
+  values (auth.uid(), v, 'x', array[s], 'light', 'a', public.test_slot(10, '15:00'), 120, 1, 0),
+         (auth.uid(), v, 'x', array[s], 'light', 'a', public.test_slot(14, '07:00'), 700, 1, 0);
+end $$;
+rollback;
+
+begin;
+-- Someone else's job, 10:00 to 12:00.
+insert into public.bookings (client_id, vehicle_label, service_ids, condition, address_line1,
+  scheduled_at, duration_minutes, subtotal_cents, deposit_cents, status)
+values ('00000000-0000-0000-0000-00000000000a', 'x', array[(select express from ids)], 'light',
+  'secret address', public.test_slot(20, '10:00'), 120, 1, 0, 'requested');
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+do $$
+declare
+  v uuid := (select other_vehicle from ids); s uuid := (select express from ids);
+  t time;
+begin
+  assert (select count(*) from public.busy_times(public.test_slot(20, '00:00'), public.test_slot(20, '23:00'))
+          where starts_at = public.test_slot(20, '10:00') and ends_at = public.test_slot(20, '12:00')) = 1,
+    'a customer can see when Beezy is busy';
+  assert not exists (select 1 from public.bookings where address_line1 = 'secret address'),
+    'but not the booking behind it';
+
+  -- Overlapping, and touching without the 20-minute gap on either side.
+  foreach t in array array['11:00', '12:10', '08:50']::time[] loop
+    begin
+      insert into public.bookings (client_id, vehicle_id, vehicle_label, service_ids, condition,
+        address_line1, scheduled_at, duration_minutes, subtotal_cents, deposit_cents)
+      values (auth.uid(), v, 'x', array[s], 'light', 'a', public.test_slot(20, t), 60, 1, 0);
+      raise exception 'FAILED: double-booked at %', t;
+    exception when exclusion_violation then null;
+    end;
+  end loop;
+
+  -- A forged hold does not get round it.
+  begin
+    insert into public.bookings (client_id, vehicle_id, vehicle_label, service_ids, condition,
+      address_line1, scheduled_at, duration_minutes, subtotal_cents, deposit_cents, holds)
+    values (auth.uid(), v, 'x', array[s], 'light', 'a', public.test_slot(20, '11:00'), 60, 1, 0, 'empty');
+    raise exception 'FAILED: double-booked with a forged hold';
+  exception when exclusion_violation then null;
+  end;
+
+  -- Exactly 20 minutes clear, both sides.
+  insert into public.bookings (client_id, vehicle_id, vehicle_label, service_ids, condition,
+    address_line1, scheduled_at, duration_minutes, subtotal_cents, deposit_cents)
+  values (auth.uid(), v, 'x', array[s], 'light', 'a', public.test_slot(20, '08:40'), 60, 1, 0),
+         (auth.uid(), v, 'x', array[s], 'light', 'a', public.test_slot(20, '12:20'), 60, 1, 0);
+end $$;
+reset role;
+-- Declining or cancelling frees the time.
+update public.bookings set status = 'cancelled' where address_line1 = 'secret address';
+insert into public.bookings (vehicle_label, service_ids, condition, address_line1,
+  scheduled_at, duration_minutes, subtotal_cents, deposit_cents)
+values ('x', array[(select express from ids)], 'light', 'a', public.test_slot(20, '10:00'), 120, 1, 0);
+rollback;
+
+begin;
+set local role anon;
+do $$
+begin
+  begin
+    perform * from public.busy_times(now(), now() + interval '1 day');
+    raise exception 'FAILED: signed-out visitor read busy times';
   exception when insufficient_privilege then null;
   end;
 end $$;

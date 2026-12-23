@@ -20,6 +20,12 @@ const SAMPLE_PHOTO = fileURLToPath(new URL('../public/brand/photos/wheel-detail.
 const baseUrl = (process.argv[2] ?? 'http://localhost:4173/beezy_app/').replace(/\/$/, '');
 const outDir = process.argv[3] ?? 'shots';
 const only = process.env.ONLY;
+/**
+ * `SHARD=2/3` takes every third screen, so parts can run side by side. The
+ * two walked flows belong to the first part. All parts together are the tour.
+ */
+const [shard, shards] = (process.env.SHARD ?? '1/1').split('/').map(Number);
+if (!(shard >= 1 && shard <= shards)) throw new Error(`bad SHARD: ${process.env.SHARD}`);
 
 /**
  * [name, path, role, expected landing path]. Role is signed in before load
@@ -50,11 +56,10 @@ const SCREENS = [
   ['booking-detail', `/booking/${TOUR_IDS.upcoming}`, 'customer'],
   ['gallery', '/gallery', 'customer'],
   ['plan', '/plan', 'customer'],
-  ['invoices', '/invoices', 'customer'],
   ['about', '/about', 'customer'],
   ['service-area', '/service-area', 'customer'],
   ['faq', '/faq', 'customer'],
-  ['referral', '/referral', 'customer'],
+  ['messages', '/messages', 'customer'],
   ['profile', '/settings/profile', 'customer'],
   ['admin-today', '/admin', 'owner'],
   ['admin-request', `/admin/requests/${TOUR_IDS.request}`, 'owner'],
@@ -90,7 +95,8 @@ for (const scheme of ['light', 'dark']) {
     baseURL: baseUrl,
   });
 
-  for (const [name, path, role, landing = path] of SCREENS) {
+  for (const [index, [name, path, role, landing = path]] of SCREENS.entries()) {
+    if (index % shards !== shard - 1) continue;
     if (only && !name.includes(only)) continue;
     const page = await context.newPage();
     const problems = [];
@@ -149,6 +155,9 @@ for (const scheme of ['light', 'dark']) {
   await context.close();
 }
 
+if (shard === 1) await walkFlows();
+
+async function walkFlows() {
 // ---------------------------------------------------------------------------
 // Booking flow, walked rather than deep-linked
 // ---------------------------------------------------------------------------
@@ -166,7 +175,7 @@ const bookingContext = await browser.newContext({
 });
 const page = await bookingContext.newPage();
 const flowProblems = [];
-await useFakeSupabase(page, 'customer');
+await useFakeSupabase(page, 'customer', { loseFirstSlot: true });
 page.on('pageerror', (e) => flowProblems.push(String(e)));
 
 const shot = (name) => page.screenshot({ path: `${outDir}/${name}.png`, fullPage: true });
@@ -206,14 +215,36 @@ try {
 
   await page.getByPlaceholder('1428 Napoleon Ave').fill('1428 Napoleon Ave');
   await page.getByPlaceholder('70115').fill('70115');
+  const footerTotal = () => page.locator('footer .money').innerText();
+  const inTown = await footerTotal();
+  await page.getByLabel('City').fill('Slidell');
+  if (!(await page.getByText('$45 travel fee').count())) flowProblems.push('no travel fee shown for Slidell');
+  if ((await footerTotal()) === inTown) flowProblems.push('travel fee did not reach the total');
+  await page.getByLabel('City').fill('New Orleans');
   await shot('book-4-location');
   await advance();
 
+  // The stub has someone booked tomorrow-or-Monday 10 to 12, so nothing in
+  // that window may be offered.
+  const offered = await page.locator('button').filter({ hasText: /AM|PM/ }).allInnerTexts();
+  if (offered.some((t) => /^(10|11):\d\d AM/.test(t.trim()))) {
+    flowProblems.push(`offered a time that is already booked: ${offered.join(' | ')}`);
+  }
+  if (await page.getByRole('button', { name: /^Sun/ }).count()) flowProblems.push('offered a Sunday');
   await page.locator('button').filter({ hasText: /AM|PM/ }).first().click();
   await shot('book-5-time');
   await advance();
 
   await shot('book-6-review');
+  // Someone else takes the time first: back to the time step, told why, with
+  // that time gone and everything else kept.
+  await page.getByRole('button', { name: 'Send request' }).click();
+  await page.waitForURL(/\/book\/time$/);
+  await page.getByText('Someone just took that time').first().waitFor();
+  await shot('book-6b-time-taken');
+  await page.locator('button').filter({ hasText: /AM|PM/ }).first().click();
+  await advance();
+
   // Sending the request is the step that writes: booking row, two uploads,
   // two photo rows — all answered by the stub.
   const sent = page.waitForRequest((r) => r.url().includes('/rest/v1/bookings') && r.method() === 'POST');
@@ -309,6 +340,7 @@ try {
 }
 if (tripProblems.length) failures.push({ name: 'chauffeur-trip', problems: tripProblems });
 await tripContext.close();
+}
 
 await browser.close();
 console.log(

@@ -133,7 +133,7 @@ describe('vehicles', () => {
 describe('serviceFromRow', () => {
   it('maps the menu copy moved into the database by 0005', () => {
     const s = serviceFromRow({
-      id: 's1', slug: 'express-wash', name: 'Express Wash', summary: 'x', base_price_cents: 10000,
+      id: 's1', slug: 'express-wash', name: 'Express Wash', summary: 'x', max_price_cents: 13000, base_price_cents: 10000,
       base_duration_minutes: 120, is_addon: false, is_premium: false, image_path: null, includes: null,
     });
     expect(s.includes).toEqual([]);
