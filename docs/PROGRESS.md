@@ -155,9 +155,8 @@ Found by reading the code, the live database and Apple's current guidelines.
 - [x] _2026-12-23._ Migration `0008` applied, `booking-email` deployed
       (`verify_jwt` on), merged to `main`.
 - [x] _2026-12-23._ One real confirmation sent through Gmail and received by Trey.
-- [ ] Cancel the test booking, and check the cancellation email arrives.
-      A test booking (marked TEST, Monday 11 January 2027, 10 AM) is in the
-      live database under Trey for this. **It holds that time until cancelled.**
+- [x] _2026-12-23._ Test booking cancelled; the cancellation email arrived
+      too. The cancelled row stays in `bookings`, marked TEST.
 - [ ] At the handover, change both secrets along with item 1.
 
 ## Second round for Brandon
