@@ -88,7 +88,7 @@ export function BookingDetail() {
       </div>
       {booking.status === 'requested' && (
         <p className="mt-[var(--space-md)] text-[13px] leading-[19px] text-[var(--c-ink-subtle)]">
-          Beezy confirms the time by text. It changes to Confirmed here when that happens.
+          You&rsquo;ll get an email when Beezy confirms the time. It changes to Confirmed here too.
         </p>
       )}
 

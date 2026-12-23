@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   Button,
   Card,
@@ -49,10 +49,16 @@ export function RequestsSection() {
   const { services } = useServices();
   const name = (id: string) => services.find((s) => s.id === id)?.name ?? 'Service';
   const pending = requests.filter((r) => r.status === 'requested').length;
+  const told = (useLocation().state as { told?: Told } | null)?.told;
 
   return (
     <>
       <SectionHeader title={pending ? `Requests · ${pending} to confirm` : 'Upcoming bookings'} />
+      {told && (
+        <div className="mb-[var(--space-lg)]">
+          <ToldCustomer told={told} />
+        </div>
+      )}
       {state === 'error' ? (
         <EmptyState
           title="Couldn’t load bookings"
@@ -86,6 +92,33 @@ export function RequestsSection() {
   );
 }
 
+/** What happened with the customer's email after a booking was changed. */
+interface Told {
+  emailed: boolean;
+  status: BookingStatus;
+  name: string;
+  phone?: string;
+}
+
+function ToldCustomer({ told }: { told: Told }) {
+  const done = told.status === 'confirmed' ? 'Confirmed' : 'Cancelled';
+  if (told.emailed) return <FormMessage tone="success">{done}. {told.name} was emailed.</FormMessage>;
+  return (
+    <>
+      <FormMessage>
+        {done}, but the email to {told.name} didn&rsquo;t go out. Let them know yourself.
+      </FormMessage>
+      {told.phone && (
+        <div className="mt-[var(--space-md)]">
+          <Button full variant="secondary" href={`sms:${told.phone}`}>
+            Text {told.phone}
+          </Button>
+        </div>
+      )}
+    </>
+  );
+}
+
 export function RequestDetail() {
   const { bookingId } = useParams();
   const { requests, state } = useRequests();
@@ -96,6 +129,7 @@ export function RequestDetail() {
   const [photos, setPhotos] = useState<{ slot: string | null; url: string }[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [told, setTold] = useState<Told | null>(null);
   const booking = requests.find((r) => r.id === bookingId);
 
   useEffect(() => {
@@ -126,8 +160,19 @@ export function RequestDetail() {
     setError(null);
     const result = await setBookingStatus(booking.id, status);
     setBusy(false);
-    if (result.error) setError(result.error);
-    else if (status === 'cancelled') navigate('/admin', { replace: true });
+    if (result.error) {
+      setError(result.error);
+      return;
+    }
+    const told: Told = {
+      emailed: !!result.data?.emailed,
+      status,
+      name: booking.client?.fullName || 'the customer',
+      phone: booking.client?.phone,
+    };
+    // A declined booking leaves this list, so the word on it goes to Today.
+    if (status === 'cancelled') navigate('/admin', { replace: true, state: { told } });
+    else setTold(told);
   };
 
   const names = booking.serviceIds.map((id) => services.find((s) => s.id === id)?.name ?? 'Service');
@@ -221,6 +266,7 @@ export function RequestDetail() {
       )}
 
       {error && <FormMessage>{error}</FormMessage>}
+      {told && <ToldCustomer told={told} />}
       <div className="mt-[var(--space-2xl)] space-y-[var(--space-md)]">
         {booking.status === 'requested' && (
           <Button full disabled={busy} onClick={() => void move('confirmed')}>
@@ -234,8 +280,7 @@ export function RequestDetail() {
         )}
       </div>
       <p className="mt-[var(--space-lg)] text-[12px] leading-[17px] text-[var(--c-ink-subtle)]">
-        Confirming doesn&rsquo;t message the customer yet — text them too. Confirmation emails and
-        calendar sync come with the next phase.
+        The customer is emailed when you confirm, decline or cancel.
       </p>
     </Screen>
   );

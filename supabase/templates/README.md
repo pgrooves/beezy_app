@@ -23,3 +23,6 @@ Temporary, until the handover: `pocketgroovespublishing@gmail.com` via Gmail
 SMTP — host `smtp.gmail.com`, port `587`, username the same address, password
 a Google app password for that account, sender name `Beezy`. The permanent
 sender is tracked in docs/PROGRESS.md item 1.
+
+Booking confirmations are separate: `supabase/functions/booking-email` writes
+and sends those, with its own `SMTP_USER` and `SMTP_PASS` secrets, on port 465.

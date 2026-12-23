@@ -282,11 +282,21 @@ do $$
 declare v uuid := (select cust_vehicle from ids); s uuid := (select express from ids); b uuid;
 begin
   insert into public.bookings (client_id, vehicle_id, vehicle_label, service_ids, condition,
-    address_line1, city, postal_code, scheduled_at, duration_minutes, subtotal_cents, deposit_cents)
+    address_line1, city, postal_code, scheduled_at, duration_minutes, subtotal_cents, deposit_cents,
+    emailed_status)
   values (auth.uid(), v, '2023 Porsche Macan', array[s], 'moderate',
-    '1428 Napoleon Ave', 'New Orleans', '70115', public.test_slot(3, '09:00'), 180, 15000, 3000)
+    '1428 Napoleon Ave', 'New Orleans', '70115', public.test_slot(3, '09:00'), 180, 15000, 3000,
+    'confirmed')
   returning id into b;
   assert (select status from public.bookings where id = b) = 'requested', 'starts requested';
+  assert (select emailed_status from public.bookings where id = b) is null,
+    'a customer cannot claim they were already emailed';
+
+  begin
+    update public.bookings set emailed_status = 'confirmed' where id = b;
+    raise exception 'FAILED: customer marked their own booking as emailed';
+  exception when insufficient_privilege then null;
+  end;
 
   -- Cancel: allowed.
   update public.bookings set status = 'cancelled' where id = b;

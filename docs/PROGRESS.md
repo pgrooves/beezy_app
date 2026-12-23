@@ -10,7 +10,7 @@ moment it is discovered, and keep the "Next up" section true. Reasoning
 belongs in [DECISIONS.md](DECISIONS.md); this file links to it rather than
 repeating it.
 
-_Last updated: 2026-12-23 — Brandon's real prices, hours, travel fee and no double booking are live ([#0026](DECISIONS.md)). He is invited as owner. Next: his second-round answers, then Apple Calendar and Square._
+_Last updated: 2026-12-23 — Confirmation emails are built and tested but **not live** ([#0027](DECISIONS.md)); see the go-live steps below. Brandon's prices, hours, travel fee and no double booking are live ([#0026](DECISIONS.md)). Next: his second-round answers, then Apple Calendar. No Square work until he says he wants deposits and his account is connected (Trey, 2026-12-23)._
 
 ---
 
@@ -144,6 +144,20 @@ Found by reading the code, the live database and Apple's current guidelines.
 - [ ] **Invite no customers** until the first four questions below and
       days off are answered.
 
+## Confirmation emails: go-live steps ([#0027](DECISIONS.md))
+
+On the branch only. In this order, because the new screens promise the
+customer an email:
+
+- [ ] Trey: add two secrets in Supabase → Edge Functions → Secrets.
+      `SMTP_USER` is `pocketgroovespublishing@gmail.com` (the temporary
+      sender, item 1a) and `SMTP_PASS` is a Google app password for it.
+      Never in a chat or the repo.
+- [ ] With Trey's go-ahead: apply migration `0008`, deploy `booking-email`
+      (keep `verify_jwt` on), merge to `main`.
+- [ ] Send one real confirmation and check it lands in the inbox, not spam.
+- [ ] At the handover, change both secrets along with item 1.
+
 ## Second round for Brandon
 
 _Trey is sending these on the morning of 2026-12-23._
@@ -154,6 +168,11 @@ _Trey is sending these on the morning of 2026-12-23._
 - [ ] Towns near the four (Gretna, Harahan, Jefferson, Destrehan): $45 or free?
 - [ ] 20% deposit, pet hair $60 and sand $45: are these right?
 - [ ] Monthly detail: price and what it includes. He wants more recurring clients.
+- [ ] Does his team want to see jobs in the app, or keep using Apple Calendar?
+      Decides whether the Schedule and Jobs screens get built at all.
+- [ ] Where is his customer list now (Square, phone)? An import could fill
+      Clients, which otherwise stays empty until people book.
+- [ ] Does he want deposits at all?
 - [ ] Holidays and days off. The app offers every Monday to Saturday.
 - [ ] Apple Calendar: an app-specific password from the account that owns the
       shared calendar, entered as a Supabase secret, never sent in a chat.
@@ -205,8 +224,7 @@ yet available:
   anonymised set in `delete-account` and the deletion trigger.
 - **Apple Calendar** sync, both ways, over CalDAV ([DECISIONS.md#0026](DECISIONS.md)).
   Jobs taken by phone must block times in the app.
-- **Confirmation email** to the customer when Beezy confirms (same SMTP
-  decision as item 1).
+- ~~**Confirmation email**~~ built 2026-12-23, waiting on the go-live steps above.
 
 Chauffeur C3 waits on the questions above. Nothing else on the Chauffeur
 track is buildable until they are answered, except polish to the C2 preview.

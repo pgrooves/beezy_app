@@ -20,7 +20,7 @@ Migrations live in `supabase/migrations/`, numbered, never edited once applied.
 | `services` | The service menu. Seeded from beezynola.com; `max_price_cents` is the top of the published range. | 0001, 0007 |
 | `vehicles` | The car, not just the customer. | 0001 |
 | `tester_allowlist` | Beta signup gate, enforced by a trigger on `auth.users` since 0004; carries the invited role since 0005. **Remove before submission.** | 0001, 0004, 0005 |
-| `bookings` | A requested or completed job. Customer may create (as `requested`) and cancel only; shape enforced by `private.guard_booking_write()`. Survives account deletion anonymised. `holds` is the time a live booking occupies plus the 20-minute gap; `bookings_no_overlap` stops two sharing it. | 0005, 0007 |
+| `bookings` | A requested or completed job. Customer may create (as `requested`) and cancel only; shape enforced by `private.guard_booking_write()`. Survives account deletion anonymised. `holds` is the time a live booking occupies plus the 20-minute gap; `bookings_no_overlap` stops two sharing it. `emailed_status` is the last status the customer was emailed about; only the `booking-email` function sets it. | 0005, 0007, 0008 |
 | `photos` | Condition photos now; before/after and damage in Phase 5. Files in the private `photos` bucket at `<owner>/<booking>/<file>`. | 0005 |
 
 `public.busy_times(start, end)` tells a signed-in customer when Beezy is

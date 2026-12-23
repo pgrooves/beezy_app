@@ -139,9 +139,11 @@ function requestsForStaff() {
  * `loseFirstSlot` rejects the first booking sent, as the database does when
  * another customer took that time a moment earlier (0007).
  *
+ * `emails` lists what the booking-email function answers, call by call.
+ *
  * Returns a list that collects any Supabase request the stub did not expect.
  */
-export async function useFakeSupabase(page, role, { loseFirstSlot = false } = {}) {
+export async function useFakeSupabase(page, role, { loseFirstSlot = false, emails = [] } = {}) {
   const unexpected = [];
   const busy = busyTimes();
   const user = role ? fakeUser(role) : null;
@@ -220,7 +222,11 @@ export async function useFakeSupabase(page, role, { loseFirstSlot = false } = {}
           }
           return json(201, { ...booking('20000000-0000-4000-8000-0000000000aa', user.id, sent.vehicle_id, '', SERVICES[0].id, 2, 9, 'requested', 0), ...sent, status: 'requested' });
         }
-        if (method === 'PATCH') return json(200, { ...bookingsFor(user.id)[0], ...body() });
+        if (method === 'PATCH') return rows([{ ...bookingsFor(user.id)[0], ...body() }]);
+      }
+
+      if (url.pathname === '/functions/v1/booking-email') {
+        return json(200, emails.shift() ?? { sent: false, reason: 'not_configured' });
       }
 
       if (url.pathname === '/rest/v1/photos') {

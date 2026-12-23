@@ -63,7 +63,7 @@ interface DataState {
   removeVehicle: (id: string) => Promise<Result>;
   requestBooking: (request: BookingRequest, photos: SlotPhoto[]) => Promise<Result<RequestOutcome>>;
   cancelBooking: (id: string) => Promise<Result>;
-  setBookingStatus: (id: string, status: BookingStatus) => Promise<Result>;
+  setBookingStatus: (id: string, status: BookingStatus) => Promise<Result<{ emailed: boolean }>>;
   photoUrls: (bookingId: string) => Promise<{ slot: string | null; url: string }[]>;
 }
 
@@ -281,16 +281,29 @@ export const useData = create<DataState>((set, get) => ({
   },
 
   async setBookingStatus(id, status) {
-    if (!supabase) return { error: OFFLINE };
-    const { error } = await supabase.from('bookings').update({ status }).eq('id', id);
+    const before = get().requests.find((b) => b.id === id);
+    if (!supabase || !before) return { error: OFFLINE };
+    // Only from the status on screen. If the customer cancelled a moment ago,
+    // confirming must not bring the booking back.
+    const { data, error } = await supabase
+      .from('bookings')
+      .update({ status })
+      .eq('id', id)
+      .eq('status', before.status)
+      .select('id');
     if (error) return { error: OFFLINE };
+    if (!data.length) {
+      await get().loadRequests();
+      return { error: 'This booking just changed. Check it again.' };
+    }
+    const emailed = status === 'confirmed' || status === 'cancelled' ? await emailCustomer(id) : false;
     set((s) => ({
       requests:
         status === 'cancelled'
           ? s.requests.filter((b) => b.id !== id)
           : s.requests.map((b) => (b.id === id ? { ...b, status } : b)).sort(byScheduled),
     }));
-    return { error: null };
+    return { error: null, data: { emailed } };
   },
 
   async photoUrls(bookingId) {
@@ -311,6 +324,19 @@ export const useData = create<DataState>((set, get) => ({
     );
   },
 }));
+
+/**
+ * Asks the booking-email function to tell the customer. The booking is
+ * already changed, so a failure here is never an error: it means text them.
+ */
+async function emailCustomer(bookingId: string): Promise<boolean> {
+  if (!supabase) return false;
+  const { data, error } = await supabase.functions.invoke<{ sent: boolean; reason?: string }>(
+    'booking-email',
+    { body: { bookingId } },
+  );
+  return !error && !!data && (data.sent || data.reason === 'already_sent');
+}
 
 /**
  * Uploads to `<owner>/<booking>/<slot>-<random>.jpg`, the folder layout the

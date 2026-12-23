@@ -678,7 +678,7 @@ export function StepReview() {
     <>
       <StepTitle
         title="Look right?"
-        body="Send it over and Beezy confirms the time by text. Nothing is charged today."
+        body="Send it over, and you’ll get an email when Beezy confirms. Nothing is charged today."
       />
 
       <Card>
@@ -725,7 +725,7 @@ export function StepReview() {
 
       <DemoNote>
         The deposit isn&rsquo;t taken in the app yet — card payments through Square come next.
-        Until then Beezy confirms by text and takes payment on the day.
+        Until then Beezy takes payment on the day.
       </DemoNote>
     </>
   );
@@ -776,7 +776,7 @@ export function StepConfirm() {
         </div>
         <h1 className="font-display text-[28px] leading-[34px]">Request sent</h1>
         <p className="mx-auto mt-[var(--space-sm)] max-w-[30ch] text-[15px] leading-[23px] text-[var(--c-ink-muted)]">
-          Beezy will confirm the time by text. You&rsquo;ll see it change to Confirmed here too.
+          You&rsquo;ll get an email when Beezy confirms the time. It changes to Confirmed here too.
         </p>
       </div>
 

@@ -1020,6 +1020,43 @@ it could read customers' names and addresses.
 
 ---
 
+## 0027 — Beezy's answer reaches the customer by email, and he knows if it didn't
+
+**Date:** 2026-12-23 · **Status:** Built, not yet live · Migration `0008`,
+`supabase/functions/booking-email`
+
+**Context.** Confirming a booking told the customer nothing; Beezy had to
+remember to text them.
+
+**Decision.**
+
+1. When staff confirm, decline or cancel, the app changes the booking and
+   then calls `booking-email`. The booking change never depends on the email.
+2. The function takes a booking id and nothing else. Recipient and wording
+   come from the database, and only staff may call it, so it cannot be used
+   to send anyone anything else.
+3. Each status is sent once. `bookings.emailed_status` is claimed before
+   sending, so two taps or two owners send one email; a failed send gives
+   the claim back. Customers cannot set it, or the app could tell Beezy they
+   were emailed when they were not.
+4. If the email does not go out for any reason, including the sender not
+   being set up, the app says so and offers a text button.
+5. Gmail over SMTP on port **465**: Supabase edge functions cannot reach 25
+   or 587. `SMTP_USER` and `SMTP_PASS` are edge function secrets, separate
+   from the sign-in email settings. Replies go to Beezy's own Gmail.
+6. A status change applies only from the status on screen, so confirming
+   cannot revive a booking the customer cancelled a moment earlier.
+
+**Not done.** No email to Beezy when a request comes in, no reminder the day
+before, and no retry button: he texts instead.
+
+**Verified** by running the function against a stand-in Supabase and mail
+server: forged token, customer caller, missing secrets, refused login, two
+calls at once, confirm then cancel. Sending through Gmail itself is unproven
+until the secrets exist.
+
+---
+
 ## Open — Nav labels fail AA over photography
 
 **Date:** 2026-09-14 · **Status:** Open, found by #0017

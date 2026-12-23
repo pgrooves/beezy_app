@@ -156,6 +156,44 @@ for (const scheme of ['light', 'dark']) {
 }
 
 if (shard === 1) await walkFlows();
+if (shard === Math.min(2, shards)) await walkStaffReply();
+
+// ---------------------------------------------------------------------------
+// Beezy confirms and declines (DECISIONS.md#0027)
+// ---------------------------------------------------------------------------
+//
+// What matters is that he always knows whether the customer was told: a
+// silent failure leaves someone waiting in their driveway.
+
+async function walkStaffReply() {
+  const problems = [];
+  const context = await browser.newContext({
+    viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, colorScheme: 'light', isMobile: true, hasTouch: true,
+  });
+  const staff = await context.newPage();
+  staff.on('pageerror', (e) => problems.push(String(e)));
+  await useFakeSupabase(staff, 'owner', { emails: [{ sent: true }, { sent: false, reason: 'failed' }] });
+  try {
+    await staff.goto(`${baseUrl}/admin/requests/${TOUR_IDS.request}`, { waitUntil: 'networkidle' });
+    await staff.getByRole('button', { name: 'Confirm this time' }).click();
+    await staff.getByText('Marcus Boudreaux was emailed').waitFor({ timeout: 5000 });
+    await staff.screenshot({ path: `${outDir}/staff-confirmed.png`, fullPage: true });
+
+    // The second email fails. The booking is off, so the word follows him to Today.
+    await staff.getByRole('button', { name: 'Cancel booking' }).click();
+    await staff.waitForURL(/\/admin$/);
+    await staff.getByText('didn’t go out').waitFor({ timeout: 5000 });
+    const text = staff.getByRole('link', { name: /^Text 504/ });
+    if (!(await text.getAttribute('href'))?.startsWith('sms:504')) problems.push('no way to text the customer');
+    await staff.screenshot({ path: `${outDir}/staff-email-failed.png` });
+  } catch (err) {
+    problems.push(String(err.message ?? err));
+  }
+  console.log(problems.length ? '  FAIL staff reply' : '  ok   staff reply (confirm, then cancel)');
+  for (const p of problems) console.log(`        ${p}`);
+  if (problems.length) failures.push({ name: 'staff-reply', problems });
+  await context.close();
+}
 
 async function walkFlows() {
 // ---------------------------------------------------------------------------
