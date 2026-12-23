@@ -184,12 +184,17 @@ Found by reading the code, the live database and Apple's current guidelines.
 
 **Still to ask Brandon:**
 
-- [ ] What does the $140 monthly detail include, and is it for any vehicle?
-- [ ] Days off: is our list right? Christmas Eve, New Year's Eve, Good
-      Friday, the day after Thanksgiving?
-- [ ] Names and emails of the team, and whether each sees every job or only
-      their own truck's.
-- [ ] Customer list: what form is it in? Never commit it; the repo is public.
+- [ ] Monthly detail: he says it includes the first package, the Express
+      Wash (2026-12-23). But one Express Wash is $100 to $130, so $140 a
+      month reads as more than one visit, or a different wash. Ask how many
+      visits before the app lists what is included.
+- [x] _2026-12-23._ Days off: our list stands, nothing to add.
+- [ ] Team: one employee, Anthony. Needs an email to be invited, and whether
+      Anthony sees every job or only one truck's.
+- [x] _2026-12-23._ Customer list: there is none. His regulars are monthly
+      repeating events in his Apple calendar. So nothing to import, and the
+      calendar sync **must expand repeating events**, or his best customers'
+      times would look free.
 - [ ] Calendar: connect with **Brandon's own** Apple account, which owns it:
       an app-specific password he makes, entered as a Supabase secret with
       Trey, never texted. Not Trey's personal Apple account (Trey,
