@@ -10,7 +10,7 @@ moment it is discovered, and keep the "Next up" section true. Reasoning
 belongs in [DECISIONS.md](DECISIONS.md); this file links to it rather than
 repeating it.
 
-_Last updated: 2026-12-23 — Confirmation emails are live ([#0027](DECISIONS.md)), but no real one has been sent yet; see the steps below. Brandon's prices, hours, travel fee and no double booking are live ([#0026](DECISIONS.md)). Next: his second-round answers, then Apple Calendar. No Square work until he says he wants deposits and his account is connected (Trey, 2026-12-23)._
+_Last updated: 2026-12-23 — Confirmation emails are live ([#0027](DECISIONS.md)), and the first real one arrived 2026-12-23. Brandon's prices, hours, travel fee and no double booking are live ([#0026](DECISIONS.md)). Next: his second-round answers, then Apple Calendar. No Square work until he says he wants deposits and his account is connected (Trey, 2026-12-23)._
 
 ---
 
@@ -50,7 +50,7 @@ session active on 2026-12-13. So sign-in works for at least one account;
 Trey to confirm it was the branded code email, then tick 1a and 2. Nobody
 else is on the allowlist, and there are no vehicles or bookings yet._
 
-- [ ] **1a. Temporary sender (decided 2026-10-01):** sign-in emails send
+- [x] _Branded code email received by Trey, 2026-12-23._ **1a. Temporary sender (decided 2026-10-01):** sign-in emails send
       from `pocketgroovespublishing@gmail.com` with sender name `Beezy`, via
       Gmail SMTP (`smtp.gmail.com`, port 587, app password from that
       account) until the handover. Trey sets this up; tick when a code email
@@ -63,7 +63,7 @@ else is on the allowlist, and there are no vehicles or bookings yet._
       *Open — Outbound email sending domain* in DECISIONS.md). Supabase →
       Authentication → Emails → SMTP Settings; the templates need no change.
       [DECISIONS.md#0021](DECISIONS.md)
-- [ ] **2. Paste in the branded sign-in emails.** Ready in
+- [x] _Seen working 2026-12-23; the code is eight digits._ **2. Paste in the branded sign-in emails.** Ready in
       `supabase/templates/` (see its README): Beezy logo, the code in large
       type, no link, no mention of Supabase. Only editable once SMTP is on.
       Set the SMTP sender name to `Beezy`. Until then Supabase sends its own
@@ -146,18 +146,18 @@ Found by reading the code, the live database and Apple's current guidelines.
 
 ## Confirmation emails: go-live steps ([#0027](DECISIONS.md))
 
-- [ ] _Trey reported both saved, 2026-12-23. First test, 2026-12-23
+- [x] _Working 2026-12-23. First test, 2026-12-23
       14:08 UTC: `booking-email` answered `not_configured`, so it cannot see
-      secrets under these exact names. Trey is checking them._ Add two secrets in Supabase → Edge Functions → Secrets.
+      secrets under these exact names. A stray colon in the name; fixed by Trey, and the next send worked._ Add two secrets in Supabase → Edge Functions → Secrets.
       `SMTP_USER` is `pocketgroovespublishing@gmail.com` (the temporary
       sender, item 1a) and `SMTP_PASS` is a Google app password for it.
       Never in a chat or the repo.
 - [x] _2026-12-23._ Migration `0008` applied, `booking-email` deployed
       (`verify_jwt` on), merged to `main`.
-- [ ] Send one real confirmation and check it lands in the inbox, not spam.
+- [x] _2026-12-23._ One real confirmation sent through Gmail and received by Trey.
+- [ ] Cancel the test booking, and check the cancellation email arrives.
       A test booking (marked TEST, Monday 11 January 2027, 10 AM) is in the
-      live database under Trey for this. Trey confirms it, checks the email,
-      then cancels it. **It holds that time until cancelled.**
+      live database under Trey for this. **It holds that time until cancelled.**
 - [ ] At the handover, change both secrets along with item 1.
 
 ## Second round for Brandon
@@ -226,7 +226,7 @@ yet available:
   anonymised set in `delete-account` and the deletion trigger.
 - **Apple Calendar** sync, both ways, over CalDAV ([DECISIONS.md#0026](DECISIONS.md)).
   Jobs taken by phone must block times in the app.
-- ~~**Confirmation email**~~ live 2026-12-23; one real send still to check, above.
+- ~~**Confirmation email**~~ live 2026-12-23.
 
 Chauffeur C3 waits on the questions above. Nothing else on the Chauffeur
 track is buildable until they are answered, except polish to the C2 preview.

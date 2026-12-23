@@ -1052,8 +1052,8 @@ before, and no retry button: he texts instead.
 
 **Verified** by running the function against a stand-in Supabase and mail
 server: forged token, customer caller, missing secrets, refused login, two
-calls at once, confirm then cancel. Sending through Gmail itself is unproven
-until the first real confirmation.
+calls at once, confirm then cancel. The first real
+confirmation went out through Gmail and arrived on 2026-12-23.
 
 ---
 
