@@ -1059,7 +1059,7 @@ confirmation went out through Gmail and arrived on 2026-12-23.
 
 ## 0028 — Two trucks, days off, and no deposits
 
-**Date:** 2026-12-23 · **Status:** Built, not yet live · Migration `0009`.
+**Date:** 2026-12-23 · **Status:** Active · Migration `0009`.
 Supersedes #0026 items 3 and 5 and its 20% deposit.
 
 **Context.** Brandon's second round: two trucks from 2 January 2027, so two

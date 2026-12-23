@@ -10,7 +10,7 @@ moment it is discovered, and keep the "Next up" section true. Reasoning
 belongs in [DECISIONS.md](DECISIONS.md); this file links to it rather than
 repeating it.
 
-_Last updated: 2026-12-23 — Confirmation emails are live ([#0027](DECISIONS.md)), and the first real one arrived 2026-12-23. Brandon's prices, hours, travel fee and no double booking are live ([#0026](DECISIONS.md)). His second round is answered and **built but not live** ([#0028](DECISIONS.md)). Next: fix the first-time sign-in email, go live, then Apple Calendar and the team's job screens. No deposits, so no Square._
+_Last updated: 2026-12-23 — Confirmation emails are live ([#0027](DECISIONS.md)), and the first real one arrived 2026-12-23. Brandon's prices, hours, travel fee and no double booking are live ([#0026](DECISIONS.md)). His second round is answered and live ([#0028](DECISIONS.md)). Next: fix the first-time sign-in email, then Apple Calendar and the team's job screens. No deposits, so no Square._
 
 ---
 
@@ -141,8 +141,8 @@ Found by reading the code, the live database and Apple's current guidelines.
       by the invite; Trey tells him.
 - [ ] Brandon signs in once and lands on Today. Until then his invite is
       unproven. Trey stays an owner too (item 3 of the handover).
-- [ ] **Invite no customers** until `0009` is live, the first-time sign-in
-      email is fixed, and phone jobs block times (calendar sync).
+- [ ] **Invite no customers** until the first-time sign-in email is
+      fixed and phone jobs block times (calendar sync).
 
 ## Confirmation emails: go-live steps ([#0027](DECISIONS.md))
 
@@ -170,12 +170,8 @@ Found by reading the code, the live database and Apple's current guidelines.
 - [x] He owns the Apple calendar and offered to share it.
 - [x] He wants his team to see their jobs in the app.
 
-**Go live** (built and tested on the branch, needs Trey's yes):
-
-- [ ] Apply migration `0009`, then merge to `main`, in that order: the new
-      app reads `truck_times` and `closed_days`. It contains a
-      `DROP CONSTRAINT`, which the Supabase connector may hold; if so Trey
-      pastes the file into the SQL editor.
+- [x] _2026-12-23, approved by Trey._ Migration `0009` applied and merged to
+      `main`. The connector ran its `DROP CONSTRAINT` without holding it.
 
 **Sign-in for new people is broken until Trey does this:**
 
