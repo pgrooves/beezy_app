@@ -579,6 +579,132 @@ begin
 end $$;
 rollback;
 
+-- 0011: Beezy's Apple calendar
+begin;
+create or replace function private.trucks_on(day date) returns integer
+language sql immutable set search_path = '' as $$ select 2 $$;
+set local role service_role;
+-- Two jobs at 9, a third with no truck left for it, and a day-long one.
+select public.replace_calendar_blocks(jsonb_build_array(
+  jsonb_build_object('startsAt', public.test_slot(23, '09:00'), 'endsAt', public.test_slot(23, '11:00')),
+  jsonb_build_object('startsAt', public.test_slot(23, '09:30'), 'endsAt', public.test_slot(23, '10:30')),
+  jsonb_build_object('startsAt', public.test_slot(23, '09:45'), 'endsAt', public.test_slot(23, '10:15')),
+  jsonb_build_object('startsAt', public.test_slot(24, '07:00'), 'endsAt', public.test_slot(24, '17:00'))));
+do $$ begin
+  assert (select array_agg(truck order by starts_at) from public.calendar_blocks) = array[1, 2, 1, 1],
+    'each job takes a free truck, and one too many is still kept';
+  assert (select synced_at is not null and error is null from public.calendar_state), 'the sync is recorded';
+end $$;
+reset role;
+
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+do $$
+declare
+  v uuid := (select other_vehicle from ids); s uuid := (select express from ids);
+begin
+  assert (select count(*) from public.truck_times(public.test_slot(23, '00:00'), public.test_slot(23, '23:00'))) = 3,
+    'calendar jobs show as busy';
+  assert (select count(*) from public.busy_times(public.test_slot(23, '00:00'), public.test_slot(23, '23:00'))) = 3,
+    'and to older copies of the app';
+  begin
+    insert into public.bookings (client_id, vehicle_id, vehicle_label, service_ids, condition,
+      address_line1, scheduled_at, duration_minutes, subtotal_cents, deposit_cents)
+    values (auth.uid(), v, 'x', array[s], 'light', 'a', public.test_slot(23, '10:00'), 60, 1, 0);
+    raise exception 'FAILED: booked over jobs on the calendar';
+  exception when exclusion_violation then null;
+  end;
+  -- One truck is out all day; the other is not.
+  insert into public.bookings (client_id, vehicle_id, vehicle_label, service_ids, condition,
+    address_line1, scheduled_at, duration_minutes, subtotal_cents, deposit_cents)
+  values (auth.uid(), v, 'beside', array[s], 'light', 'a', public.test_slot(24, '10:00'), 60, 1, 0);
+  assert (select truck from public.bookings where vehicle_label = 'beside') = 2, 'takes the truck that is free';
+
+  -- None of it is a customer's to read or run.
+  assert (select count(*) from public.calendar_state) = 0, 'a customer sees nothing of the sync';
+  begin
+    perform 1 from public.calendar_blocks;
+    raise exception 'FAILED: customer read calendar blocks';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform 1 from public.calendar_pushes;
+    raise exception 'FAILED: customer read calendar pushes';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.calendar_work();
+    raise exception 'FAILED: customer read every booking through calendar_work';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.replace_calendar_blocks('[]');
+    raise exception 'FAILED: customer cleared the calendar';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.claim_calendar_sync(true);
+    raise exception 'FAILED: customer claimed a sync';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.calendar_state set error = 'x';
+    raise exception 'FAILED: customer wrote the sync state';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+do $$ begin
+  assert (select count(*) from public.calendar_state) = 1, 'staff see how the sync is doing';
+end $$;
+reset role;
+
+-- A job lands on his calendar over a booking that is already in: he can still
+-- confirm it, and still call it off.
+set local role service_role;
+set local request.jwt.claim.sub = '';
+select public.replace_calendar_blocks(jsonb_build_array(
+  jsonb_build_object('startsAt', public.test_slot(24, '09:00'), 'endsAt', public.test_slot(24, '12:00')),
+  jsonb_build_object('startsAt', public.test_slot(24, '09:00'), 'endsAt', public.test_slot(24, '12:00'))));
+reset role;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+update public.bookings set status = 'confirmed' where vehicle_label = 'beside';
+do $$ begin
+  assert (select status = 'confirmed' and truck = 2 from public.bookings where vehicle_label = 'beside'),
+    'confirming over a calendar clash is allowed';
+end $$;
+reset role;
+
+-- What the sync is told to write, and to take off.
+set local role service_role;
+set local request.jwt.claim.sub = '';
+do $$
+declare
+  b uuid := (select id from public.bookings where vehicle_label = 'beside');
+  work jsonb;
+begin
+  work := public.calendar_work();
+  assert jsonb_array_length(work -> 'bookings') = 1 and work -> 'bookings' -> 0 ->> 'id' = b::text, 'the booking is wanted';
+  assert work -> 'bookings' -> 0 -> 'services' = '["Express Wash"]', 'by name';
+  assert work -> 'bookings' -> 0 ->> 'pushed' is null, 'and is not there yet';
+  insert into public.calendar_pushes values (b, 'abc'), (gen_random_uuid(), 'gone');
+  assert public.calendar_work() -> 'bookings' -> 0 ->> 'pushed' = 'abc', 'now it is';
+  assert jsonb_array_length(public.calendar_work() -> 'remove') = 1, 'a deleted booking is taken off';
+  update public.bookings set status = 'cancelled' where id = b;
+  assert jsonb_array_length(public.calendar_work() -> 'remove') = 2, 'so is a cancelled one';
+
+  -- Once a minute, sooner if something is waiting, unless Apple just failed.
+  update public.calendar_state set started_at = null, error = null;
+  assert public.claim_calendar_sync(false), 'first call goes';
+  assert not public.claim_calendar_sync(false), 'the next waits';
+  assert public.claim_calendar_sync(true), 'unless a booking is waiting';
+  update public.calendar_state set error = 'sign_in';
+  assert not public.claim_calendar_sync(true), 'which does not hammer a broken sign-in';
+end $$;
+rollback;
+
 -- Staff see every booking and move it along; customers see only their own.
 insert into public.bookings (id, client_id, vehicle_id, vehicle_label, service_ids, condition,
   address_line1, city, postal_code, gate_code, scheduled_at, duration_minutes, subtotal_cents,

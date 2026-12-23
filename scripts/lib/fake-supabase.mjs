@@ -73,7 +73,7 @@ export const TOUR_IDS = {
   request: '20000000-0000-4000-8000-000000000003',
 };
 
-const MAX_PRICE = { 'express-wash': 13000, 'luxe-wash': 17000, 'beezy-wash': 30000 };
+const MAX_PRICE = { 'express-wash': 14000, 'luxe-wash': 17000, 'beezy-wash': 30000 };
 
 const service = (id, slug, name, price, minutes, addon, premium, image, includes) => ({
   id, slug, name, summary: `${name} — the tour's copy.`, base_price_cents: price, max_price_cents: MAX_PRICE[slug] ?? null,
@@ -82,7 +82,7 @@ const service = (id, slug, name, price, minutes, addon, premium, image, includes
 });
 
 const SERVICES = [
-  service('30000000-0000-4000-8000-000000000001', 'express-wash', 'Express Wash', 10000, 120, false, false, 'brand/photos/foam-windshield.webp', ['Hand wash, dried by hand', 'Interior vacuum']),
+  service('30000000-0000-4000-8000-000000000001', 'express-wash', 'Express Wash', 14000, 120, false, false, 'brand/photos/foam-windshield.webp', ['Hand wash, dried by hand', 'Interior vacuum']),
   service('30000000-0000-4000-8000-000000000002', 'luxe-wash', 'Luxe Wash', 14000, 180, false, false, 'brand/photos/wheel-detail.webp', ['Everything in the Express Wash', 'Exterior spray wax']),
   service('30000000-0000-4000-8000-000000000003', 'beezy-wash', 'Beezy Wash', 20000, 270, false, false, 'brand/photos/owner-portrait.webp', ['Full interior detail']),
   service('30000000-0000-4000-8000-000000000004', 'clay-bar', 'Clay Bar', 39900, 360, true, false, null, ['Removes embedded contaminants']),
@@ -153,9 +153,11 @@ function requestsForStaff() {
  *
  * `emails` lists what the booking-email function answers, call by call.
  *
+ * `calendarError` is what the last calendar sync recorded, or null.
+ *
  * Returns a list that collects any Supabase request the stub did not expect.
  */
-export async function useFakeSupabase(page, role, { loseFirstSlot = false, emails = [] } = {}) {
+export async function useFakeSupabase(page, role, { loseFirstSlot = false, emails = [], calendarError = null } = {}) {
   const unexpected = [];
   const busy = busyTimes();
   const user = role ? fakeUser(role) : null;
@@ -212,6 +214,10 @@ export async function useFakeSupabase(page, role, { loseFirstSlot = false, email
     if (profileRow) {
       if (url.pathname === '/rest/v1/profiles') return rows([profileRow]);
 
+      if (url.pathname === '/functions/v1/calendar-sync') return json(200, { connected: true });
+      if (url.pathname === '/rest/v1/calendar_state') {
+        return rows([{ synced_at: new Date(Date.now() - 60_000).toISOString(), error: calendarError }]);
+      }
       if (url.pathname === '/rest/v1/rpc/truck_times') return json(200, busy);
       if (url.pathname === '/rest/v1/closed_days') return rows([{ day: closedDay() }]);
 

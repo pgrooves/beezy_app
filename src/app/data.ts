@@ -19,6 +19,7 @@ import {
   type VehicleRow,
 } from '../core/rows';
 import { SERVICES as FIXTURE_SERVICES } from '../core/fixtures';
+import type { CalendarState } from '../core/calendar';
 import type { BusyTime } from '../core/schedule';
 import type { Booking, BookingStatus, Service, Vehicle } from '../core/types';
 
@@ -54,12 +55,15 @@ interface DataState {
   busy: BusyTime[];
   closedDays: string[];
   busyState: LoadState;
+  /** How Beezy's Apple calendar is doing. Staff only; null until read. */
+  calendar: CalendarState | null;
 
   loadServices: () => Promise<void>;
   loadVehicles: () => Promise<void>;
   loadBookings: () => Promise<void>;
   loadRequests: () => Promise<void>;
   loadBusy: () => Promise<void>;
+  loadCalendar: () => Promise<void>;
   saveVehicle: (id: string | null, input: VehicleInput) => Promise<Result<Vehicle>>;
   removeVehicle: (id: string) => Promise<Result>;
   requestBooking: (request: BookingRequest, photos: SlotPhoto[]) => Promise<Result<RequestOutcome>>;
@@ -91,6 +95,7 @@ const EMPTY_USER_DATA = {
   busy: [] as BusyTime[],
   closedDays: [] as string[],
   busyState: 'idle' as LoadState,
+  calendar: null as CalendarState | null,
 };
 
 const byScheduled = (a: Booking, b: Booking) => a.scheduledAt.localeCompare(b.scheduledAt);
@@ -192,6 +197,8 @@ export const useData = create<DataState>((set, get) => ({
   async loadBusy() {
     if (!supabase || get().busyState === 'loading') return;
     set({ busyState: 'loading' });
+    // Jobs Beezy just took by phone are on his calendar, not in the database.
+    await syncCalendar();
     const now = Date.now();
     const [times, closed] = await Promise.all([
       supabase.rpc('truck_times', {
@@ -217,6 +224,16 @@ export const useData = create<DataState>((set, get) => ({
       closedDays: closed.data.map((c) => c.day),
       busyState: 'ready',
     });
+  },
+
+  async loadCalendar() {
+    if (!supabase) return;
+    await syncCalendar();
+    const { data } = await supabase
+      .from('calendar_state')
+      .select('synced_at, error')
+      .maybeSingle<{ synced_at: string | null; error: string | null }>();
+    if (data) set({ calendar: { syncedAt: data.synced_at, error: data.error } });
   },
 
   async saveVehicle(id, input) {
@@ -275,6 +292,7 @@ export const useData = create<DataState>((set, get) => ({
     }
     const booking = bookingFromRow(data);
     set((s) => ({ bookings: [booking, ...s.bookings] }));
+    void syncCalendar();
 
     const failedPhotos = await uploadConditionPhotos(request.clientId, booking, photos);
     return { error: null, data: { booking, failedPhotos } };
@@ -291,6 +309,7 @@ export const useData = create<DataState>((set, get) => ({
     if (error || !data) return { error: 'That didn’t cancel. Check your connection, or text Beezy.' };
     const updated = bookingFromRow(data);
     set((s) => ({ bookings: s.bookings.map((b) => (b.id === id ? updated : b)) }));
+    void syncCalendar();
     return { error: null };
   },
 
@@ -310,6 +329,7 @@ export const useData = create<DataState>((set, get) => ({
       await get().loadRequests();
       return { error: 'This booking just changed. Check it again.' };
     }
+    void syncCalendar();
     const emailed = status === 'confirmed' || status === 'cancelled' ? await emailCustomer(id) : false;
     set((s) => ({
       requests:
@@ -338,6 +358,22 @@ export const useData = create<DataState>((set, get) => ({
     );
   },
 }));
+
+/** Longer than a normal sync takes; past it, the last good copy will do. */
+const SYNC_WAIT_MS = 8000;
+
+/**
+ * Asks the calendar-sync function to match the database and Beezy's Apple
+ * calendar. Never an error here: the function records its own trouble for
+ * staff, and the last times it read stay in force.
+ */
+async function syncCalendar(): Promise<void> {
+  if (!supabase) return;
+  await Promise.race([
+    supabase.functions.invoke('calendar-sync').catch(() => null),
+    new Promise((resolve) => setTimeout(resolve, SYNC_WAIT_MS)),
+  ]);
+}
 
 /**
  * Asks the booking-email function to tell the customer. The booking is
@@ -448,6 +484,15 @@ export function useBusyTimes() {
     void useData.getState().loadBusy();
   }, []);
   return { busy, closedDays, state, retry: () => void useData.getState().loadBusy() };
+}
+
+/** Syncs, then reads how it went. For staff screens. */
+export function useCalendar() {
+  const calendar = useData((s) => s.calendar);
+  useEffect(() => {
+    void useData.getState().loadCalendar();
+  }, []);
+  return calendar;
 }
 
 /** Releases local photo previews; kept here so screens never touch the adapter's internals. */

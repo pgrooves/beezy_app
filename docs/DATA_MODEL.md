@@ -22,6 +22,9 @@ Migrations live in `supabase/migrations/`, numbered, never edited once applied.
 | `tester_allowlist` | Beta signup gate, enforced by a trigger on `auth.users` since 0004; carries the invited role since 0005. **Remove before submission.** | 0001, 0004, 0005 |
 | `bookings` | A requested or completed job. Customer may create (as `requested`) and cancel only; shape enforced by `private.guard_booking_write()`. Survives account deletion anonymised. `holds` is the time a live booking occupies plus the 20-minute gap; `truck` is assigned by trigger, and `bookings_truck_no_overlap` stops two bookings sharing a truck and a time. `emailed_status` is the last status the customer was emailed about; only the `booking-email` function sets it. | 0005, 0007, 0008, 0009 |
 | `closed_days` | Days off besides Sundays, seeded with the big holidays to 2030. Signed-in people read; staff write. | 0009 |
+| `calendar_blocks` | When a job on Beezy's Apple calendar has a truck out. Times only, no names. Replaced whole by each sync; service role only, reaching customers through `truck_times`. | 0011 |
+| `calendar_pushes` | Which app bookings are on that calendar, with a hash of what was written. Service role only. | 0011 |
+| `calendar_state` | One row: when the calendar last synced and what went wrong. Staff read. | 0011 |
 | `photos` | Condition photos now; before/after and damage in Phase 5. Files in the private `photos` bucket at `<owner>/<booking>/<file>`. | 0005 |
 
 `public.busy_times(start, end)` tells a signed-in customer when Beezy is
@@ -152,7 +155,7 @@ Disclosed in the privacy policy and in the deletion confirmation copy.
 |---|---|---|---|
 | Supabase | Everything above | Database, auth, storage | 1 |
 | Square | Name, email, phone, amounts, tokens | Payments — system of record for money | 4 |
-| Apple iCloud Calendar | Job title, time, address, client name, phone | Beezy's working calendar, shared with his employees | 4 |
+| Apple iCloud Calendar | Service, time, address, client name, phone, vehicle, gate code, parking notes. Removed when the booking is cancelled or the account deleted, at the next sync | Beezy's working calendar, shared with his employees | 4 |
 | Resend | Email, name, booking details | Transactional email | 4 |
 | NHTSA vPIC | VIN only, and only when the customer taps *Look up* | Decode to year/make/model | 3 (live) |
 | Twilio | Phone, message body | SMS reminders and two-way | 8 |

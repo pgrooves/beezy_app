@@ -91,11 +91,14 @@ number filled in. Anything not wired up yet says so.
 
 **Prices and times are Beezy's real ones:**
 
-- [ ] Washes stay inside the printed menu (Express $100–$130, Luxe $140–$170,
+- [ ] Washes stay inside the printed menu (Express $140 flat, Luxe $140–$170,
       Beezy $200–$300) whatever car and condition you pick
 - [ ] A city outside the free list (••• → Service area) adds $45
 - [ ] Only Monday to Saturday shows, no big holidays, and every job finishes by 5
 - [ ] From 2 January 2027 a time can be booked twice, then it is gone
+- [ ] Once the calendar is connected: a job added to Beezy's Apple calendar
+      takes a truck in the app within a minute, and a booking in the app
+      appears on the calendar
 
 **The booking flow** is the screen that matters most:
 
@@ -115,8 +118,7 @@ number filled in. Anything not wired up yet says so.
 
 **Worth a look:** Gallery (drag the before/after slider), Garage, About.
 
-**Not built yet, on purpose:** payments, Beezy's calendar, booking emails or
-texts, the schedule and jobs pipeline.
+**Not built yet, on purpose:** payments, text messages, the schedule and jobs pipeline.
 
 ---
 

@@ -17,6 +17,7 @@ import type { Service, Vehicle } from './types';
  */
 
 const express = serviceBySlug('express-wash') as Service;
+const luxe = serviceBySlug('luxe-wash') as Service;
 const ceramic = serviceBySlug('ceramic-coating') as Service;
 
 const vehicle = (over: Partial<Vehicle> = {}): Vehicle => ({
@@ -62,7 +63,7 @@ describe('quote', () => {
   it('adds size and condition as separate, positive line items', () => {
     // Multiplicative maths, additive presentation: nobody reads "x1.35".
     const quote = buildQuote({
-      services: [express],
+      services: [luxe],
       vehicle: vehicle({ bodyType: 'mid_suv', make: 'Chevrolet', model: 'Traverse' }),
       condition: 'heavy',
     });
@@ -73,9 +74,9 @@ describe('quote', () => {
   });
 
   it('never leaves the published range, whatever the car or its condition', () => {
-    // Brandon's printed menu, 2026-12: a customer holding it must not be
+    // Brandon's menu, 2026-12 (Express went flat after printing): a customer holding it must not be
     // quoted a number that is not on it.
-    const menu = { 'express-wash': [10000, 13000], 'luxe-wash': [14000, 17000], 'beezy-wash': [20000, 30000] };
+    const menu = { 'express-wash': [14000, 14000], 'luxe-wash': [14000, 17000], 'beezy-wash': [20000, 30000] };
     for (const [slug, [low, high]] of Object.entries(menu)) {
       for (const bodyType of ['coupe', 'sedan', 'mid_suv', 'truck', 'van'] as const) {
         for (const condition of ['light', 'moderate', 'heavy', 'extreme'] as const) {
@@ -164,15 +165,14 @@ describe('quote', () => {
   });
 
   it('prices the worst realistic job sensibly', () => {
-    // Filthy Sprinter with a dog: the top of the Express range plus the pet
-    // hair, and flagged for Beezy to confirm.
+    // Filthy Sprinter with a dog: the flat Express price plus the pet hair, and flagged for Beezy to confirm.
     const quote = buildQuote({
       services: [express],
       vehicle: vehicle({ bodyType: 'van' }),
       condition: 'extreme',
       surcharges: ['pet_hair'],
     });
-    expect(quote.subtotalCents).toBe(13000 + 6000);
+    expect(quote.subtotalCents).toBe(14000 + 6000);
     expect(quote.needsReview).toBe(true);
   });
 });
@@ -195,7 +195,7 @@ describe('formatting', () => {
 describe('the seeded menu', () => {
   it('matches the prices published on beezynola.com', () => {
     const expected: Record<string, number> = {
-      'express-wash': 10000,
+      'express-wash': 14000,
       'luxe-wash': 14000,
       'beezy-wash': 20000,
       'clay-bar': 39900,

@@ -1092,6 +1092,61 @@ truck.
 
 ---
 
+## 0029 — The Express Wash is $140 flat
+
+**Date:** 2026-12-23 · **Status:** Active · Migration `0010`.
+Amends #0026's price ranges.
+
+Brandon: "I'm just trying to stick at $140 all the time now." One-off and
+monthly are the same wash at the same price, whatever the car or condition.
+A flat price is a range whose top equals its floor, so nothing else changed.
+
+**Open.** The Luxe Wash still starts at $140, so on a small car the bigger
+wash costs the same as the Express. Raised with Trey; his menu to settle.
+
+---
+
+## 0030 — Beezy's Apple calendar, both ways
+
+**Date:** 2026-12-23 · **Status:** Active · Migration `0011`, edge function
+`calendar-sync`. Carries out #0026's plan.
+
+**Context.** Brandon runs the business from one Apple calendar: only jobs,
+regulars as repeating events, ceramic coatings as all-day ones. Until the app
+reads it, a customer can book over a phone job.
+
+**Decisions.**
+
+1. **No timer.** The app calls the function when someone opens the time step,
+   when staff open Today or Integrations, and after any booking changes. That
+   is every moment freshness matters. It goes to Apple at most once a minute,
+   sooner only if a booking is waiting and the last try worked.
+2. **Every event is a job on one truck.** Timed events take their time,
+   all-day ones 7 to 5 on each day. Events marked Free, or cancelled, take
+   nothing. More jobs than trucks is allowed: his calendar is never refused.
+3. **Only times come in.** Titles and notes are never stored or logged.
+   Customers cannot read the table; they see busy times as before.
+4. **What goes out is for the crew**: service, name, phone, address, vehicle,
+   gate code and parking. No prices, since the calendar is shared.
+5. **The app owns bookings, the calendar owns phone jobs.** Dragging an app
+   booking in the calendar blocks the new time as well but does not move the
+   booking; deleting it there does not cancel it. The event says so. Moving
+   bookings from the calendar would change a customer's time without telling
+   them.
+6. **A failed sync keeps the last good copy** and shows staff why on Today.
+   Apple revokes app passwords when the account password changes, so this
+   will happen one day.
+7. **Brandon's own Apple account**, by app-specific password held as a
+   Supabase secret (`ICLOUD_USER`, `ICLOUD_PASSWORD`, and `ICLOUD_CALENDAR`
+   if he has several calendars).
+
+**Verified** against a real CalDAV server (Radicale) and a real Postgres:
+repeats, moved and deleted visits, all-day jobs, confirm, cancel, account
+deletion, a wrong password, simultaneous calls, and the server going down.
+**Not yet against iCloud itself**; that needs Brandon's password.
+
+---
+
 ## Open — Nav labels fail AA over photography
 
 **Date:** 2026-09-14 · **Status:** Open, found by #0017

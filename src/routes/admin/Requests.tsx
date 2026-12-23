@@ -12,7 +12,8 @@ import {
   ScreenHeader,
   SectionHeader,
 } from '../../components/ui';
-import { useData, useRequests, useServices } from '../../app/data';
+import { useCalendar, useData, useRequests, useServices } from '../../app/data';
+import { calendarStatus } from '../../core/calendar';
 import { CONDITION_COPY, formatDuration, formatMoney } from '../../core/pricing';
 import { BUSINESS_TIME_ZONE } from '../../core/schedule';
 import { STATUS_LABEL } from '../../core/rows';
@@ -49,6 +50,7 @@ export function RequestsSection() {
   const { services } = useServices();
   const name = (id: string) => services.find((s) => s.id === id)?.name ?? 'Service';
   const pending = requests.filter((r) => r.status === 'requested').length;
+  const calendar = calendarStatus(useCalendar(), new Date());
   const told = (useLocation().state as { told?: Told } | null)?.told;
 
   return (
@@ -57,6 +59,11 @@ export function RequestsSection() {
       {told && (
         <div className="mb-[var(--space-lg)]">
           <ToldCustomer told={told} />
+        </div>
+      )}
+      {calendar.tone === 'warning' && (
+        <div className="mb-[var(--space-lg)]">
+          <FormMessage>Apple Calendar: {calendar.detail}</FormMessage>
         </div>
       )}
       {state === 'error' ? (

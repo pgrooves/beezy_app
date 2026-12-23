@@ -178,7 +178,7 @@ export function PlanScreen() {
       <ScreenHeader eyebrow="Regular visits" title="Monthly detailing" />
       <Card>
         <p className="text-[15px] leading-[23px] text-[var(--c-ink-muted)]">
-          {formatMoney(MONTHLY_DETAIL_CENTS)} a month. Beezy keeps regular customers on a monthly
+          {formatMoney(MONTHLY_DETAIL_CENTS)} a month for one Express Wash. Beezy keeps regular customers on a monthly
           schedule, so the car never gets away from you. Text him the car and the day that suits, and he&rsquo;ll set it up with you.
         </p>
         <div className="mt-[var(--space-xl)]">

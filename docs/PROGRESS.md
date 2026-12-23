@@ -10,7 +10,7 @@ moment it is discovered, and keep the "Next up" section true. Reasoning
 belongs in [DECISIONS.md](DECISIONS.md); this file links to it rather than
 repeating it.
 
-_Last updated: 2026-12-23 — Confirmation emails are live ([#0027](DECISIONS.md)), and the first real one arrived 2026-12-23. Brandon's prices, hours, travel fee and no double booking are live ([#0026](DECISIONS.md)). His second round is answered and live ([#0028](DECISIONS.md)). Brandon is signed in. Next: Apple Calendar and the team's job screens. No deposits, so no Square._
+_Last updated: 2026-12-23 — Confirmation emails are live ([#0027](DECISIONS.md)), and the first real one arrived 2026-12-23. Brandon's prices, hours, travel fee and no double booking are live ([#0026](DECISIONS.md)). His second round is answered and live ([#0028](DECISIONS.md)). Brandon is signed in. Apple Calendar sync and the flat $140 Express are built and tested, **not live** ([#0029, #0030](DECISIONS.md)). Next: put them live, connect his calendar, then the team's job screens. No deposits, so no Square._
 
 ---
 
@@ -21,7 +21,7 @@ _Last updated: 2026-12-23 — Confirmation emails are live ([#0027](DECISIONS.md
 | 1 | Repo, PWA pipeline, CI → Pages, Supabase base schema, docs | Done |
 | 2 | Navigable shell on fixtures | Done |
 | 3 | Supabase auth, real data, account deletion | **Done and deployed.** Sign-in waits only on the credentials handover below |
-| 4 | Confirmation email, Apple Calendar | Email live 2026-12-23; calendar next. Square dropped: no deposits |
+| 4 | Confirmation email, Apple Calendar | Email live 2026-12-23; calendar built, not connected. Square dropped: no deposits |
 | 5 | Today, Schedule, Jobs pipeline, Clients, photo checklists | |
 | 6 | Subscriptions | |
 | 7 | Reporting | |
@@ -185,23 +185,36 @@ Found by reading the code, the live database and Apple's current guidelines.
 
 - [x] _2026-12-23._ Monthly detail: one wash a month, the Express Wash
       contents, $140 (he just raised it).
-- [ ] Did the one-off Express Wash go up too? At $100 to $130 it is cheaper
-      than the monthly, so nobody would choose monthly, and he wants
-      recurring clients. The app says $140 but not what it includes until
-      this is settled.
+- [x] _2026-12-23._ Express Wash is $140 every time, one-off or monthly
+      ([#0029](DECISIONS.md)).
+- [ ] The Luxe Wash starts at $140 too, so on a small car the bigger wash
+      costs the same as the Express. Does Luxe go up, and to what?
 - [x] _2026-12-23._ Days off: our list stands, nothing to add.
-- [ ] Team: one employee, Anthony, who should see only his own jobs. Needs his
-      email, and whether he always runs the same truck.
-- [ ] Calendar: is it jobs only, or personal events too? Are any jobs entered
-      as all-day? Decides which events block a truck.
+- [ ] Team: one employee, Anthony, who should see only his own jobs. Brandon
+      does not have his email (2026-12-23). Also ask whether he always runs
+      the same truck. Not needed until those screens are built.
+- [x] _2026-12-23._ Calendar: only jobs on it, and a ceramic coating is an
+      all-day event.
 - [x] _2026-12-23._ Customer list: there is none. His regulars are monthly
       repeating events in his Apple calendar. So nothing to import, and the
       calendar sync **must expand repeating events**, or his best customers'
       times would look free.
-- [ ] Calendar: connect with **Brandon's own** Apple account, which owns it:
-      an app-specific password he makes, entered as a Supabase secret with
-      Trey, never texted. Not Trey's personal Apple account (Trey,
-      2026-12-23). Not needed until the sync is built.
+
+## Apple Calendar: go-live steps ([#0030](DECISIONS.md))
+
+- [x] _2026-12-23._ Built, and tested against a stand-in calendar server.
+- [ ] **Trey: approve going live.** Then apply `0010` and `0011`, deploy
+      `calendar-sync` (`verify_jwt` on), merge to `main`. Safe before the
+      calendar is connected: it answers `connected: false` and does nothing.
+- [ ] Brandon, on **his own** Apple account (not Trey's; Trey, 2026-12-23),
+      makes an app-specific password at account.apple.com.
+- [ ] Supabase → Edge Functions → Secrets: `ICLOUD_USER` (his Apple account
+      email), `ICLOUD_PASSWORD`. Never in a chat or text. No colon in names.
+- [ ] Open Admin → Integrations. If it lists several calendars, add
+      `ICLOUD_CALENDAR` with the name of the jobs one.
+- [ ] Check: a phone job blocks its time; a test booking appears on his
+      calendar and goes when cancelled; a monthly regular shows as busy.
+- [ ] Then the first customers can be invited.
 
 ## Agenda for Brandon (written 2026-12-22)
 
@@ -242,8 +255,9 @@ not started. The repo has no Stripe, Shopify or AI service.
 Buildable now, with test or sandbox credentials where a real login is not
 yet available:
 
-- **Apple Calendar** sync, both ways, over CalDAV ([DECISIONS.md#0026](DECISIONS.md)).
-  Jobs taken by phone must block times in the app.
+- **Apple Calendar**: built; the steps to go live are above.
+- **The team's job screens**: Anthony sees only his own jobs, so a booking needs
+  a person, not just a truck. Schedule, Jobs and Clients are still sample data.
 - ~~**Confirmation email**~~ live 2026-12-23.
 
 Chauffeur C3 waits on the questions above. Nothing else on the Chauffeur

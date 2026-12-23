@@ -1,0 +1,7 @@
+{
+  "imports": {
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@2",
+    "fast-xml-parser": "npm:fast-xml-parser@5.12.1",
+    "ical.js": "npm:ical.js@2.2.1"
+  }
+}

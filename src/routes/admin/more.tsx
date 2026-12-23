@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Button, Card, Chip, DemoNote, ListRow, Screen, ScreenHeader, SectionHeader, Stat } from '../../components/ui';
 import { cx } from '../../components/ui/cx';
+import { useCalendar } from '../../app/data';
+import { calendarStatus } from '../../core/calendar';
 import { formatDuration, formatMoney, formatPriceRange, listTowns } from '../../core/pricing';
 import { GAP_MINUTES, dayKey, trucksOn } from '../../core/schedule';
 import { FREE_TRAVEL_CITIES, TRAVEL_FEE_CENTS } from '../../core/travel';
@@ -486,18 +488,19 @@ export function BusinessSettings() {
 }
 
 const INTEGRATIONS = [
-  ['Square', 'Payments, bookings and subscriptions', false],
-  ['Apple Calendar', "Beezy's shared team calendar", false],
-  ['Email', 'Confirmations, reminders and receipts', false],
+  ['Email', 'Booking confirmations and cancellations', true],
+  ['Square', 'Payments', false],
   ['SMS', 'Reminders and two-way messaging', false],
 ] as const;
 
 export function Integrations() {
+  const calendar = calendarStatus(useCalendar(), new Date());
   return (
     <Screen>
       <ScreenHeader eyebrow="Admin" title="Integrations" />
       <Card padded={false}>
         <div className="px-[var(--space-xl)]">
+          <ListRow label="Apple Calendar" detail={calendar.detail} trailing={<Chip tone={calendar.tone}>{calendar.label}</Chip>} />
           {INTEGRATIONS.map(([name, detail, connected]) => (
             <ListRow
               key={name}
@@ -508,9 +511,6 @@ export function Integrations() {
           ))}
         </div>
       </Card>
-      <DemoNote>
-        All four are third-party connections, deliberately left until the shell is settled.
-      </DemoNote>
     </Screen>
   );
 }
