@@ -147,7 +147,7 @@ export function buildQuote(input: QuoteInput): Quote {
   const conditionMultiplier = CONDITION_MULTIPLIER[condition];
 
   // Beezy publishes a range per service, so size and condition move the price
-  // within it and never outside: a menu that says $140 to $170 must not quote
+  // within it and never outside: a menu that says $150 to $190 must not quote
   // $90 or $180. Clamped per service, because each has its own range.
   let sizeDelta = 0;
   let conditionDelta = 0;
@@ -233,7 +233,7 @@ export function formatMoney(cents: number): string {
   })}`;
 }
 
-/** "$140–$170" for a range, "$140" for one set price, "$399+" where the menu names no top. */
+/** "$150–$190" for a range, "$140" for one set price, "$399+" where the menu names no top. */
 export function formatPriceRange(service: Pick<Service, 'basePriceCents' | 'maxPriceCents'>): string {
   const from = formatMoney(service.basePriceCents);
   if (service.maxPriceCents === service.basePriceCents) return from;

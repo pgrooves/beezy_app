@@ -74,9 +74,9 @@ describe('quote', () => {
   });
 
   it('never leaves the published range, whatever the car or its condition', () => {
-    // Brandon's menu, 2026-12 (Express went flat after printing): a customer holding it must not be
+    // Brandon's menu, 2026-12 (Express and Luxe changed after printing): a customer holding it must not be
     // quoted a number that is not on it.
-    const menu = { 'express-wash': [14000, 14000], 'luxe-wash': [14000, 17000], 'beezy-wash': [20000, 30000] };
+    const menu = { 'express-wash': [14000, 14000], 'luxe-wash': [15000, 19000], 'beezy-wash': [20000, 30000] };
     for (const [slug, [low, high]] of Object.entries(menu)) {
       for (const bodyType of ['coupe', 'sedan', 'mid_suv', 'truck', 'van'] as const) {
         for (const condition of ['light', 'moderate', 'heavy', 'extreme'] as const) {
@@ -196,7 +196,7 @@ describe('the seeded menu', () => {
   it('matches the prices published on beezynola.com', () => {
     const expected: Record<string, number> = {
       'express-wash': 14000,
-      'luxe-wash': 14000,
+      'luxe-wash': 15000,
       'beezy-wash': 20000,
       'clay-bar': 39900,
       'headlight-restore': 9900,

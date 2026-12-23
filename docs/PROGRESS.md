@@ -187,8 +187,7 @@ Found by reading the code, the live database and Apple's current guidelines.
       contents, $140 (he just raised it).
 - [x] _2026-12-23._ Express Wash is $140 every time, one-off or monthly
       ([#0029](DECISIONS.md)).
-- [ ] The Luxe Wash starts at $140 too, so on a small car the bigger wash
-      costs the same as the Express. Does Luxe go up, and to what?
+- [x] _2026-12-23._ Luxe Wash is $150 to $190; Beezy Wash stays $200 to $300.
 - [x] _2026-12-23._ Days off: our list stands, nothing to add.
 - [ ] Team: one employee, Anthony, who should see only his own jobs. Brandon
       does not have his email (2026-12-23). Also ask whether he always runs

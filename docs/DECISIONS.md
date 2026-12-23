@@ -1092,7 +1092,7 @@ truck.
 
 ---
 
-## 0029 — The Express Wash is $140 flat
+## 0029 — Express $140 flat, Luxe $150 to $190
 
 **Date:** 2026-12-23 · **Status:** Active · Migration `0010`.
 Amends #0026's price ranges.
@@ -1101,8 +1101,8 @@ Brandon: "I'm just trying to stick at $140 all the time now." One-off and
 monthly are the same wash at the same price, whatever the car or condition.
 A flat price is a range whose top equals its floor, so nothing else changed.
 
-**Open.** The Luxe Wash still starts at $140, so on a small car the bigger
-wash costs the same as the Express. Raised with Trey; his menu to settle.
+That left the Luxe starting at the Express price, so he moved it to $150 to
+$190. The Beezy Wash stays $200 to $300.
 
 ---
 

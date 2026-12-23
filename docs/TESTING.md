@@ -91,7 +91,7 @@ number filled in. Anything not wired up yet says so.
 
 **Prices and times are Beezy's real ones:**
 
-- [ ] Washes stay inside the printed menu (Express $140 flat, Luxe $140–$170,
+- [ ] Washes stay inside the printed menu (Express $140 flat, Luxe $150–$190,
       Beezy $200–$300) whatever car and condition you pick
 - [ ] A city outside the free list (••• → Service area) adds $45
 - [ ] Only Monday to Saturday shows, no big holidays, and every job finishes by 5

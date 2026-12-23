@@ -73,7 +73,7 @@ export const TOUR_IDS = {
   request: '20000000-0000-4000-8000-000000000003',
 };
 
-const MAX_PRICE = { 'express-wash': 14000, 'luxe-wash': 17000, 'beezy-wash': 30000 };
+const MAX_PRICE = { 'express-wash': 14000, 'luxe-wash': 19000, 'beezy-wash': 30000 };
 
 const service = (id, slug, name, price, minutes, addon, premium, image, includes) => ({
   id, slug, name, summary: `${name} — the tour's copy.`, base_price_cents: price, max_price_cents: MAX_PRICE[slug] ?? null,
@@ -83,7 +83,7 @@ const service = (id, slug, name, price, minutes, addon, premium, image, includes
 
 const SERVICES = [
   service('30000000-0000-4000-8000-000000000001', 'express-wash', 'Express Wash', 14000, 120, false, false, 'brand/photos/foam-windshield.webp', ['Hand wash, dried by hand', 'Interior vacuum']),
-  service('30000000-0000-4000-8000-000000000002', 'luxe-wash', 'Luxe Wash', 14000, 180, false, false, 'brand/photos/wheel-detail.webp', ['Everything in the Express Wash', 'Exterior spray wax']),
+  service('30000000-0000-4000-8000-000000000002', 'luxe-wash', 'Luxe Wash', 15000, 180, false, false, 'brand/photos/wheel-detail.webp', ['Everything in the Express Wash', 'Exterior spray wax']),
   service('30000000-0000-4000-8000-000000000003', 'beezy-wash', 'Beezy Wash', 20000, 270, false, false, 'brand/photos/owner-portrait.webp', ['Full interior detail']),
   service('30000000-0000-4000-8000-000000000004', 'clay-bar', 'Clay Bar', 39900, 360, true, false, null, ['Removes embedded contaminants']),
   service('30000000-0000-4000-8000-000000000006', 'ceramic-coating', 'Ceramic Coating', 87900, 600, true, true, null, ['Long-term gloss']),
