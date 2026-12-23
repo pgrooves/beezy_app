@@ -10,7 +10,7 @@ moment it is discovered, and keep the "Next up" section true. Reasoning
 belongs in [DECISIONS.md](DECISIONS.md); this file links to it rather than
 repeating it.
 
-_Last updated: 2026-12-23 — Confirmation emails are live ([#0027](DECISIONS.md)), and the first real one arrived 2026-12-23. Brandon's prices, hours, travel fee and no double booking are live ([#0026](DECISIONS.md)). His second round is answered and live ([#0028](DECISIONS.md)). Next: fix the first-time sign-in email, then Apple Calendar and the team's job screens. No deposits, so no Square._
+_Last updated: 2026-12-23 — Confirmation emails are live ([#0027](DECISIONS.md)), and the first real one arrived 2026-12-23. Brandon's prices, hours, travel fee and no double booking are live ([#0026](DECISIONS.md)). His second round is answered and live ([#0028](DECISIONS.md)). Brandon is signed in. Next: Apple Calendar and the team's job screens. No deposits, so no Square._
 
 ---
 
@@ -63,7 +63,7 @@ else is on the allowlist, and there are no vehicles or bookings yet._
       *Open — Outbound email sending domain* in DECISIONS.md). Supabase →
       Authentication → Emails → SMTP Settings; the templates need no change.
       [DECISIONS.md#0021](DECISIONS.md)
-- [ ] _Magic link done and working (eight-digit code). **Confirm signup is not**; see below._ **2. Paste in the branded sign-in emails.** Ready in
+- [x] _Both done and working 2026-12-23 (eight-digit code)._ **2. Paste in the branded sign-in emails.** Ready in
       `supabase/templates/` (see its README): Beezy logo, the code in large
       type, no link, no mention of Supabase. Only editable once SMTP is on.
       Set the SMTP sender name to `Beezy`. Until then Supabase sends its own
@@ -139,10 +139,8 @@ Found by reading the code, the live database and Apple's current guidelines.
 - [x] Branch merged to `main`, which deploys it.
 - [x] `beezyluxurydetailing@gmail.com` invited as `owner`. No email is sent
       by the invite; Trey tells him.
-- [ ] Brandon signs in once and lands on Today. Until then his invite is
-      unproven. Trey stays an owner too (item 3 of the handover).
-- [ ] **Invite no customers** until the first-time sign-in email is
-      fixed and phone jobs block times (calendar sync).
+- [x] _2026-12-23._ Brandon signed in as owner. Trey stays an owner too (item 3 of the handover).
+- [ ] **Invite no customers** until phone jobs block times (calendar sync).
 
 ## Confirmation emails: go-live steps ([#0027](DECISIONS.md))
 
@@ -173,24 +171,29 @@ Found by reading the code, the live database and Apple's current guidelines.
 - [x] _2026-12-23, approved by Trey._ Migration `0009` applied and merged to
       `main`. The connector ran its `DROP CONSTRAINT` without holding it.
 
-**Sign-in for new people is broken until Trey does this:**
+**Sign-in for new people, fixed 2026-12-23:**
 
-- [ ] Paste `supabase/templates/confirm_signup.html` into Supabase →
+- [x] _Done by Trey, 2026-12-23._ Paste `supabase/templates/confirm_signup.html` into Supabase →
       Authentication → Emails → **Confirm signup**. Only *Magic link* was
       done, so first-timers get Supabase's email with a link and no code.
       Seen by Brandon, 2026-12-23. Way round it for one person: tap the
       link, then ask for a code again.
-- [ ] Brandon signs in and lands on Today.
+- [x] _2026-12-23, 15:18 UTC._ Brandon signed in as owner, with a code. The
+      *Confirm signup* template is pasted in and works.
 
 **Still to ask Brandon:**
 
-- [ ] Monthly detail: he says it includes the first package, the Express
-      Wash (2026-12-23). But one Express Wash is $100 to $130, so $140 a
-      month reads as more than one visit, or a different wash. Ask how many
-      visits before the app lists what is included.
+- [x] _2026-12-23._ Monthly detail: one wash a month, the Express Wash
+      contents, $140 (he just raised it).
+- [ ] Did the one-off Express Wash go up too? At $100 to $130 it is cheaper
+      than the monthly, so nobody would choose monthly, and he wants
+      recurring clients. The app says $140 but not what it includes until
+      this is settled.
 - [x] _2026-12-23._ Days off: our list stands, nothing to add.
-- [ ] Team: one employee, Anthony. Needs an email to be invited, and whether
-      Anthony sees every job or only one truck's.
+- [ ] Team: one employee, Anthony, who should see only his own jobs. Needs his
+      email, and whether he always runs the same truck.
+- [ ] Calendar: is it jobs only, or personal events too? Are any jobs entered
+      as all-day? Decides which events block a truck.
 - [x] _2026-12-23._ Customer list: there is none. His regulars are monthly
       repeating events in his Apple calendar. So nothing to import, and the
       calendar sync **must expand repeating events**, or his best customers'
