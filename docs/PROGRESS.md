@@ -146,7 +146,9 @@ Found by reading the code, the live database and Apple's current guidelines.
 
 ## Confirmation emails: go-live steps ([#0027](DECISIONS.md))
 
-- [x] _Trey reports both saved, 2026-12-23. Unproven until a real send._ Add two secrets in Supabase → Edge Functions → Secrets.
+- [ ] _Trey reported both saved, 2026-12-23. First test, 2026-12-23
+      14:08 UTC: `booking-email` answered `not_configured`, so it cannot see
+      secrets under these exact names. Trey is checking them._ Add two secrets in Supabase → Edge Functions → Secrets.
       `SMTP_USER` is `pocketgroovespublishing@gmail.com` (the temporary
       sender, item 1a) and `SMTP_PASS` is a Google app password for it.
       Never in a chat or the repo.
