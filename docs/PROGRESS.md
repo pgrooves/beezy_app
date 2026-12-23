@@ -10,7 +10,7 @@ moment it is discovered, and keep the "Next up" section true. Reasoning
 belongs in [DECISIONS.md](DECISIONS.md); this file links to it rather than
 repeating it.
 
-_Last updated: 2026-12-23 — Confirmation emails are built and tested but **not live** ([#0027](DECISIONS.md)); see the go-live steps below. Brandon's prices, hours, travel fee and no double booking are live ([#0026](DECISIONS.md)). Next: his second-round answers, then Apple Calendar. No Square work until he says he wants deposits and his account is connected (Trey, 2026-12-23)._
+_Last updated: 2026-12-23 — Confirmation emails are live ([#0027](DECISIONS.md)), but no real one has been sent yet; see the steps below. Brandon's prices, hours, travel fee and no double booking are live ([#0026](DECISIONS.md)). Next: his second-round answers, then Apple Calendar. No Square work until he says he wants deposits and his account is connected (Trey, 2026-12-23)._
 
 ---
 
@@ -146,15 +146,12 @@ Found by reading the code, the live database and Apple's current guidelines.
 
 ## Confirmation emails: go-live steps ([#0027](DECISIONS.md))
 
-On the branch only. In this order, because the new screens promise the
-customer an email:
-
-- [ ] Trey: add two secrets in Supabase → Edge Functions → Secrets.
+- [x] _Trey reports both saved, 2026-12-23. Unproven until a real send._ Add two secrets in Supabase → Edge Functions → Secrets.
       `SMTP_USER` is `pocketgroovespublishing@gmail.com` (the temporary
       sender, item 1a) and `SMTP_PASS` is a Google app password for it.
       Never in a chat or the repo.
-- [ ] With Trey's go-ahead: apply migration `0008`, deploy `booking-email`
-      (keep `verify_jwt` on), merge to `main`.
+- [x] _2026-12-23._ Migration `0008` applied, `booking-email` deployed
+      (`verify_jwt` on), merged to `main`.
 - [ ] Send one real confirmation and check it lands in the inbox, not spam.
 - [ ] At the handover, change both secrets along with item 1.
 
@@ -224,7 +221,7 @@ yet available:
   anonymised set in `delete-account` and the deletion trigger.
 - **Apple Calendar** sync, both ways, over CalDAV ([DECISIONS.md#0026](DECISIONS.md)).
   Jobs taken by phone must block times in the app.
-- ~~**Confirmation email**~~ built 2026-12-23, waiting on the go-live steps above.
+- ~~**Confirmation email**~~ live 2026-12-23; one real send still to check, above.
 
 Chauffeur C3 waits on the questions above. Nothing else on the Chauffeur
 track is buildable until they are answered, except polish to the C2 preview.

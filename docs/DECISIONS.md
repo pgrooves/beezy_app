@@ -1022,7 +1022,7 @@ it could read customers' names and addresses.
 
 ## 0027 — Beezy's answer reaches the customer by email, and he knows if it didn't
 
-**Date:** 2026-12-23 · **Status:** Built, not yet live · Migration `0008`,
+**Date:** 2026-12-23 · **Status:** Active · Migration `0008`,
 `supabase/functions/booking-email`
 
 **Context.** Confirming a booking told the customer nothing; Beezy had to
@@ -1053,7 +1053,7 @@ before, and no retry button: he texts instead.
 **Verified** by running the function against a stand-in Supabase and mail
 server: forged token, customer caller, missing secrets, refused login, two
 calls at once, confirm then cancel. Sending through Gmail itself is unproven
-until the secrets exist.
+until the first real confirmation.
 
 ---
 
