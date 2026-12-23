@@ -153,6 +153,9 @@ Found by reading the code, the live database and Apple's current guidelines.
 - [x] _2026-12-23._ Migration `0008` applied, `booking-email` deployed
       (`verify_jwt` on), merged to `main`.
 - [ ] Send one real confirmation and check it lands in the inbox, not spam.
+      A test booking (marked TEST, Monday 11 January 2027, 10 AM) is in the
+      live database under Trey for this. Trey confirms it, checks the email,
+      then cancels it. **It holds that time until cancelled.**
 - [ ] At the handover, change both secrets along with item 1.
 
 ## Second round for Brandon
