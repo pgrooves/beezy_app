@@ -1057,6 +1057,41 @@ confirmation went out through Gmail and arrived on 2026-12-23.
 
 ---
 
+## 0028 — Two trucks, days off, and no deposits
+
+**Date:** 2026-12-23 · **Status:** Built, not yet live · Migration `0009`.
+Supersedes #0026 items 3 and 5 and its 20% deposit.
+
+**Context.** Brandon's second round: two trucks from 2 January 2027, so two
+jobs at once; no travel fee in Jefferson, Harahan, Gretna or Destrehan
+either; no deposits; $140 for monthly clients; off all big holidays. Clay
+bar, headlight, ceramic, pet hair and sand prices confirmed as they were.
+
+**Decisions.**
+
+1. **Every booking is on a truck**, and the no-overlap rule is per truck. A
+   trigger picks the first free one, one booking at a time, so two people
+   booking at once get a truck each rather than one refusal. Which crew does
+   which job stays Beezy's call; the app does not show the number. A third
+   truck means changing `private.trucks_on()` and `trucksOn()` together.
+2. **A time is open only if one truck is free for the whole job.** Counting
+   how many jobs overlap is not enough: a truck free for the first half and
+   another for the second is not a truck.
+3. **Days off are rows, not code** (`closed_days`), so a holiday week can be
+   added without a release. Brandon said "all big holidays" without naming
+   them. Seeded: New Year's Day, Mardi Gras, Memorial Day, 4 July, Labor
+   Day, Thanksgiving, Christmas. **Our reading; waiting on him.** There is
+   no screen for it yet.
+4. **No deposit anywhere in detailing.** `bookings.deposit_cents` is kept
+   and written as 0. The Chauffeur preview still shows one; that line is
+   not open and was not part of the question.
+5. **$140 is shown, not sold.** Monthly detailing is still arranged by text.
+
+**Verified:** eight simultaneous requests for one slot, two got in, one per
+truck.
+
+---
+
 ## Open — Nav labels fail AA over photography
 
 **Date:** 2026-09-14 · **Status:** Open, found by #0017

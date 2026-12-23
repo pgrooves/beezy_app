@@ -17,7 +17,7 @@ import {
 import { cx } from '../../components/ui/cx';
 import { assetUrl } from '../../lib/assets';
 import { useAppearance, type ThemePreference } from '../../theme/useAppearance';
-import { formatMoney } from '../../core/pricing';
+import { MONTHLY_DETAIL_CENTS, formatMoney } from '../../core/pricing';
 import { BEEZY_PHONE, textBeezy } from '../../core/contact';
 import { BUSINESS_TIME_ZONE } from '../../core/schedule';
 import { FREE_TRAVEL_CITIES, TRAVEL_FEE_CENTS } from '../../core/travel';
@@ -178,8 +178,8 @@ export function PlanScreen() {
       <ScreenHeader eyebrow="Regular visits" title="Monthly detailing" />
       <Card>
         <p className="text-[15px] leading-[23px] text-[var(--c-ink-muted)]">
-          Beezy keeps regular customers on a monthly schedule, so the car never gets away from
-          you. Text him the car and the day that suits, and he&rsquo;ll set it up with you.
+          {formatMoney(MONTHLY_DETAIL_CENTS)} a month. Beezy keeps regular customers on a monthly
+          schedule, so the car never gets away from you. Text him the car and the day that suits, and he&rsquo;ll set it up with you.
         </p>
         <div className="mt-[var(--space-xl)]">
           <Button full href={textBeezy('Hi Beezy, I’d like to set up a monthly detail.')}>
@@ -288,7 +288,7 @@ export function ServiceAreaScreen() {
 const FAQS = [
   ['Do you need my water or power?', 'No. The van carries both. Park it near the car and that is all it takes.'],
   ['How long does it take?', 'An Express Wash is about two hours. A full Beezy Wash on a big SUV can be most of a day. The app tells you before you book.'],
-  ['When does Beezy work?', 'Monday to Saturday, 7 to 5. The app only shows times that are open.'],
+  ['When does Beezy work?', 'Monday to Saturday, 7 to 5, except major holidays. The app only shows times that are open.'],
   ['What if it rains?', 'Beezy will text you and move it. No charge for weather.'],
   ['Why is the price a range?', 'Size and condition change the work. Your photos set the estimate, and Beezy confirms it before he starts.'],
   ['Do I need to be there?', 'No, as long as he can reach the car. Leave a gate code in the booking.'],

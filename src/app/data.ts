@@ -52,6 +52,7 @@ interface DataState {
   requestsState: LoadState;
   /** Times already taken, by anyone. The database returns no more than that. */
   busy: BusyTime[];
+  closedDays: string[];
   busyState: LoadState;
 
   loadServices: () => Promise<void>;
@@ -88,6 +89,7 @@ const EMPTY_USER_DATA = {
   requests: [] as StaffBooking[],
   requestsState: 'idle' as LoadState,
   busy: [] as BusyTime[],
+  closedDays: [] as string[],
   busyState: 'idle' as LoadState,
 };
 
@@ -191,19 +193,28 @@ export const useData = create<DataState>((set, get) => ({
     if (!supabase || get().busyState === 'loading') return;
     set({ busyState: 'loading' });
     const now = Date.now();
-    const { data, error } = await supabase.rpc('busy_times', {
-      range_start: new Date(now).toISOString(),
-      range_end: new Date(now + 30 * 86_400_000).toISOString(),
-    });
-    if (error || !data) {
+    const [times, closed] = await Promise.all([
+      supabase.rpc('truck_times', {
+        range_start: new Date(now).toISOString(),
+        range_end: new Date(now + 30 * 86_400_000).toISOString(),
+      }),
+      supabase
+        .from('closed_days')
+        .select('day')
+        .gte('day', new Date(now - 86_400_000).toISOString().slice(0, 10))
+        .returns<{ day: string }[]>(),
+    ]);
+    if (times.error || !times.data || closed.error || !closed.data) {
       set({ busyState: 'error' });
       return;
     }
     set({
-      busy: (data as { starts_at: string; ends_at: string }[]).map((b) => ({
+      busy: (times.data as { starts_at: string; ends_at: string; truck: number }[]).map((b) => ({
         startsAt: b.starts_at,
         endsAt: b.ends_at,
+        truck: b.truck,
       })),
+      closedDays: closed.data.map((c) => c.day),
       busyState: 'ready',
     });
   },
@@ -252,6 +263,9 @@ export const useData = create<DataState>((set, get) => ({
       }
       if (error?.message.includes('outside working hours')) {
         return { error: 'Beezy works Monday to Saturday, 7 to 5. Pick another time.' };
+      }
+      if (error?.message.includes('closed that day')) {
+        return { error: 'Beezy is closed that day. Pick another.' };
       }
       // The guard trigger's own messages are written for this case.
       if (error?.message.includes('must be in the future')) {
@@ -428,11 +442,12 @@ export function useRequests() {
  */
 export function useBusyTimes() {
   const busy = useData((s) => s.busy);
+  const closedDays = useData((s) => s.closedDays);
   const state = useData((s) => s.busyState);
   useEffect(() => {
     void useData.getState().loadBusy();
   }, []);
-  return { busy, state, retry: () => void useData.getState().loadBusy() };
+  return { busy, closedDays, state, retry: () => void useData.getState().loadBusy() };
 }
 
 /** Releases local photo previews; kept here so screens never touch the adapter's internals. */

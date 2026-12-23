@@ -11,7 +11,7 @@
  */
 import { mkdirSync } from 'node:fs';
 import { launchChromium, assertGlassComposites } from './lib/browser.mjs';
-import { useFakeSupabase, TOUR_IDS } from './lib/fake-supabase.mjs';
+import { closedDay, useFakeSupabase, TOUR_IDS } from './lib/fake-supabase.mjs';
 import { fileURLToPath } from 'node:url';
 
 /** A real photo for the condition step's file picker. */
@@ -262,17 +262,21 @@ try {
   await shot('book-4-location');
   await advance();
 
-  // The stub has someone booked tomorrow-or-Monday 10 to 12, so nothing in
+  // The stub has both trucks out tomorrow-or-Monday 10 to 12, so nothing in
   // that window may be offered.
   const offered = await page.locator('button').filter({ hasText: /AM|PM/ }).allInnerTexts();
   if (offered.some((t) => /^(10|11):\d\d AM/.test(t.trim()))) {
     flowProblems.push(`offered a time that is already booked: ${offered.join(' | ')}`);
   }
   if (await page.getByRole('button', { name: /^Sun/ }).count()) flowProblems.push('offered a Sunday');
+  const off = new Date(`${closedDay()}T12:00:00Z`);
+  const offChip = page.getByRole('button', { name: new RegExp(`\\b${off.getUTCDate()}(\\s*Full)?$`) });
+  if (await offChip.count()) flowProblems.push(`offered a day off: ${closedDay()}`);
   await page.locator('button').filter({ hasText: /AM|PM/ }).first().click();
   await shot('book-5-time');
   await advance();
 
+  if (await page.getByText('Deposit', { exact: true }).count()) flowProblems.push('review still shows a deposit');
   await shot('book-6-review');
   // Someone else takes the time first: back to the time step, told why, with
   // that time gone and everything else kept.

@@ -274,6 +274,19 @@ create temp table ids as
     (select id from public.services where slug = 'express-wash') as express;
 grant select on ids to authenticated;
 
+-- The slots below are counted from today, so the seeded holidays would make
+-- some of them fail on some days of the year. Checked, then cleared.
+do $$ begin
+  assert (select count(*) from public.closed_days where day between '2027-01-01' and '2027-12-31') = 7,
+    'seven days off are seeded for 2027';
+  assert private.trucks_on('2027-01-01') = 1 and private.trucks_on('2027-01-02') = 2,
+    'the second truck starts on 2 January 2027';
+end $$;
+delete from public.closed_days;
+-- One truck until the two-truck tests, whatever today's date is.
+create or replace function private.trucks_on(day date) returns integer
+language sql immutable set search_path = '' as $$ select 1 $$;
+
 -- A customer requests a booking for their own car.
 begin;
 set local role authenticated;
@@ -477,6 +490,78 @@ insert into public.bookings (vehicle_label, service_ids, condition, address_line
 values ('x', array[(select express from ids)], 'light', 'a', public.test_slot(20, '10:00'), 120, 1, 0);
 rollback;
 
+-- 0009: two trucks, and days off
+begin;
+create or replace function private.trucks_on(day date) returns integer
+language sql immutable set search_path = '' as $$ select 2 $$;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+do $$
+declare
+  v uuid := (select other_vehicle from ids); s uuid := (select express from ids);
+begin
+  -- Two at once, on different trucks, whatever truck the customer asks for.
+  insert into public.bookings (client_id, vehicle_id, vehicle_label, service_ids, condition,
+    address_line1, scheduled_at, duration_minutes, subtotal_cents, deposit_cents, truck)
+  values (auth.uid(), v, 'first', array[s], 'light', 'a', public.test_slot(21, '09:00'), 120, 1, 0, 9),
+         (auth.uid(), v, 'second', array[s], 'light', 'a', public.test_slot(21, '09:00'), 120, 1, 0, 9);
+  assert (select array_agg(truck order by truck) from public.bookings where vehicle_label in ('first', 'second'))
+    = array[1, 2], 'one job on each truck';
+  assert (select count(*) from public.truck_times(public.test_slot(21, '00:00'), public.test_slot(21, '23:00'))) = 2,
+    'both trucks show as busy';
+
+  begin
+    insert into public.bookings (client_id, vehicle_id, vehicle_label, service_ids, condition,
+      address_line1, scheduled_at, duration_minutes, subtotal_cents, deposit_cents)
+    values (auth.uid(), v, 'third', array[s], 'light', 'a', public.test_slot(21, '10:00'), 60, 1, 0);
+    raise exception 'FAILED: three jobs on two trucks';
+  exception when exclusion_violation then null;
+  end;
+
+  -- Cancelling the first frees its truck for someone else.
+  update public.bookings set status = 'cancelled' where vehicle_label = 'first';
+  insert into public.bookings (client_id, vehicle_id, vehicle_label, service_ids, condition,
+    address_line1, scheduled_at, duration_minutes, subtotal_cents, deposit_cents)
+  values (auth.uid(), v, 'third', array[s], 'light', 'a', public.test_slot(21, '10:00'), 60, 1, 0);
+  assert (select truck from public.bookings where vehicle_label = 'third') = 1, 'the freed truck is reused';
+end $$;
+reset role;
+set local request.jwt.claim.sub = '';
+-- Confirming leaves a job on the truck it has, even with truck 1 free.
+update public.bookings set status = 'cancelled' where vehicle_label = 'third';
+update public.bookings set status = 'confirmed' where vehicle_label = 'second';
+do $$ begin
+  assert (select truck from public.bookings where vehicle_label = 'second') = 2, 'stays on its truck';
+end $$;
+rollback;
+
+begin;
+insert into public.closed_days values
+  ((public.test_slot(22, '09:00') at time zone 'America/Chicago')::date, 'Day off');
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+do $$
+declare
+  v uuid := (select other_vehicle from ids); s uuid := (select express from ids);
+begin
+  assert (select count(*) from public.closed_days) = 1, 'a customer can see days off';
+  begin
+    insert into public.bookings (client_id, vehicle_id, vehicle_label, service_ids, condition,
+      address_line1, scheduled_at, duration_minutes, subtotal_cents, deposit_cents)
+    values (auth.uid(), v, 'x', array[s], 'light', 'a', public.test_slot(22, '09:00'), 60, 1, 0);
+    raise exception 'FAILED: booked a day off';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.closed_days values ('2030-06-01', 'x');
+    raise exception 'FAILED: customer added a day off';
+  exception when insufficient_privilege then null;
+  end;
+  delete from public.closed_days;
+  assert (select count(*) from public.closed_days) = 1, 'nor remove one';
+end $$;
+rollback;
+
 begin;
 set local role anon;
 do $$
@@ -484,6 +569,11 @@ begin
   begin
     perform * from public.busy_times(now(), now() + interval '1 day');
     raise exception 'FAILED: signed-out visitor read busy times';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform * from public.truck_times(now(), now() + interval '1 day');
+    raise exception 'FAILED: signed-out visitor read truck times';
   exception when insufficient_privilege then null;
   end;
 end $$;

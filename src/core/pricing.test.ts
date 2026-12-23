@@ -139,17 +139,11 @@ describe('quote', () => {
     expect(heavy.estimatedMinutes % 15).toBe(0);
   });
 
-  it('takes no deposit on a quote that is still an estimate', () => {
-    const quote = buildQuote({ services: [express], vehicle: vehicle(), condition: 'extreme' });
-    expect(quote.needsReview).toBe(true);
-    expect(quote.depositCents).toBe(0);
-  });
-
-  it('takes a deposit on a firm quote', () => {
-    const quote = buildQuote({ services: [express], vehicle: vehicle(), condition: 'moderate' });
-    expect(quote.needsReview).toBe(false);
-    expect(quote.depositCents).toBeGreaterThan(0);
-    expect(quote.depositCents).toBeLessThan(quote.subtotalCents);
+  it('marks extreme condition as an estimate, and anything less as firm', () => {
+    const quote = (condition: 'extreme' | 'moderate') =>
+      buildQuote({ services: [express], vehicle: vehicle(), condition });
+    expect(quote('extreme').needsReview).toBe(true);
+    expect(quote('moderate').needsReview).toBe(false);
   });
 
   it('flags biohazard for a human quote instead of inventing a price', () => {

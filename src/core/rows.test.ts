@@ -38,7 +38,6 @@ const bookingRow: BookingRow = {
   duration_minutes: 180,
   status: 'requested',
   subtotal_cents: 15000,
-  deposit_cents: 3000,
   quote_lines: null,
   needs_review: false,
   final_cents: null,

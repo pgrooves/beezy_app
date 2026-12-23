@@ -162,7 +162,6 @@ export interface BookingRow {
   duration_minutes: number;
   status: BookingStatus;
   subtotal_cents: number;
-  deposit_cents: number;
   quote_lines: LineItem[] | null;
   needs_review: boolean;
   final_cents: number | null;
@@ -171,7 +170,7 @@ export interface BookingRow {
 }
 
 export const BOOKING_COLUMNS =
-  'id, client_id, vehicle_id, vehicle_label, service_ids, condition, surcharges, address_line1, address_line2, city, state, postal_code, gate_code, parking_notes, covered, latitude, longitude, scheduled_at, duration_minutes, status, subtotal_cents, deposit_cents, quote_lines, needs_review, final_cents, notes, created_at';
+  'id, client_id, vehicle_id, vehicle_label, service_ids, condition, surcharges, address_line1, address_line2, city, state, postal_code, gate_code, parking_notes, covered, latitude, longitude, scheduled_at, duration_minutes, status, subtotal_cents, quote_lines, needs_review, final_cents, notes, created_at';
 
 const SURCHARGE_CODES: readonly SurchargeCode[] = ['pet_hair', 'gulf_sand', 'biohazard'];
 
@@ -201,7 +200,6 @@ export function bookingFromRow(row: BookingRow): Booking {
     scheduledAt: row.scheduled_at,
     durationMinutes: row.duration_minutes,
     status: row.status,
-    depositCents: row.deposit_cents,
     totalCents: row.subtotal_cents,
     finalCents: row.final_cents ?? undefined,
     needsReview: row.needs_review,
@@ -249,7 +247,8 @@ export function bookingRequestToRow(req: BookingRequest) {
     scheduled_at: req.scheduledAt,
     duration_minutes: req.quote.estimatedMinutes,
     subtotal_cents: req.quote.subtotalCents,
-    deposit_cents: req.quote.depositCents,
+    // Beezy takes no deposits (DECISIONS.md#0028).
+    deposit_cents: 0,
     quote_lines: req.quote.lines,
     needs_review: req.quote.needsReview,
   };

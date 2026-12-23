@@ -114,7 +114,6 @@ export interface Booking {
   scheduledAt: string;
   durationMinutes: number;
   status: BookingStatus;
-  depositCents: number;
   totalCents: number;
   /** Set by the tech on site, approved by the customer before work starts. */
   finalCents?: number;
@@ -240,7 +239,6 @@ export interface LineItem {
 export interface Quote {
   lines: LineItem[];
   subtotalCents: number;
-  depositCents: number;
   /** True when the tier needs Beezy's eyes before it can be committed to. */
   needsReview: boolean;
   estimatedMinutes: number;

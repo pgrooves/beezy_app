@@ -10,7 +10,7 @@ moment it is discovered, and keep the "Next up" section true. Reasoning
 belongs in [DECISIONS.md](DECISIONS.md); this file links to it rather than
 repeating it.
 
-_Last updated: 2026-12-23 — Confirmation emails are live ([#0027](DECISIONS.md)), and the first real one arrived 2026-12-23. Brandon's prices, hours, travel fee and no double booking are live ([#0026](DECISIONS.md)). Next: his second-round answers, then Apple Calendar. No Square work until he says he wants deposits and his account is connected (Trey, 2026-12-23)._
+_Last updated: 2026-12-23 — Confirmation emails are live ([#0027](DECISIONS.md)), and the first real one arrived 2026-12-23. Brandon's prices, hours, travel fee and no double booking are live ([#0026](DECISIONS.md)). His second round is answered and **built but not live** ([#0028](DECISIONS.md)). Next: fix the first-time sign-in email, go live, then Apple Calendar and the team's job screens. No deposits, so no Square._
 
 ---
 
@@ -21,7 +21,7 @@ _Last updated: 2026-12-23 — Confirmation emails are live ([#0027](DECISIONS.md
 | 1 | Repo, PWA pipeline, CI → Pages, Supabase base schema, docs | Done |
 | 2 | Navigable shell on fixtures | Done |
 | 3 | Supabase auth, real data, account deletion | **Done and deployed.** Sign-in waits only on the credentials handover below |
-| 4 | Square deposits, Apple Calendar, confirmation email | Next — can be built before the credentials arrive (see below) |
+| 4 | Confirmation email, Apple Calendar | Email live 2026-12-23; calendar next. Square dropped: no deposits |
 | 5 | Today, Schedule, Jobs pipeline, Clients, photo checklists | |
 | 6 | Subscriptions | |
 | 7 | Reporting | |
@@ -63,7 +63,7 @@ else is on the allowlist, and there are no vehicles or bookings yet._
       *Open — Outbound email sending domain* in DECISIONS.md). Supabase →
       Authentication → Emails → SMTP Settings; the templates need no change.
       [DECISIONS.md#0021](DECISIONS.md)
-- [x] _Seen working 2026-12-23; the code is eight digits._ **2. Paste in the branded sign-in emails.** Ready in
+- [ ] _Magic link done and working (eight-digit code). **Confirm signup is not**; see below._ **2. Paste in the branded sign-in emails.** Ready in
       `supabase/templates/` (see its README): Beezy logo, the code in large
       type, no link, no mention of Supabase. Only editable once SMTP is on.
       Set the SMTP sender name to `Beezy`. Until then Supabase sends its own
@@ -141,8 +141,8 @@ Found by reading the code, the live database and Apple's current guidelines.
       by the invite; Trey tells him.
 - [ ] Brandon signs in once and lands on Today. Until then his invite is
       unproven. Trey stays an owner too (item 3 of the handover).
-- [ ] **Invite no customers** until the first four questions below and
-      days off are answered.
+- [ ] **Invite no customers** until `0009` is live, the first-time sign-in
+      email is fixed, and phone jobs block times (calendar sync).
 
 ## Confirmation emails: go-live steps ([#0027](DECISIONS.md))
 
@@ -159,25 +159,42 @@ Found by reading the code, the live database and Apple's current guidelines.
       too. The cancelled row stays in `bookings`, marked TEST.
 - [ ] At the handover, change both secrets along with item 1.
 
-## Second round for Brandon
+## Brandon's second round: answered 2026-12-23 ([#0028](DECISIONS.md))
 
-_Trey is sending these on the morning of 2026-12-23._
+- [x] Two trucks, two jobs at once, from 2 January 2027.
+- [x] Clay Bar $399, Headlight $99, Ceramic $879, pet hair $60, sand $45: right.
+- [x] Gretna, Harahan, Jefferson, Destrehan: no travel fee.
+- [x] No deposits. **Square is not needed for now.**
+- [x] Monthly clients: $140.
+- [x] Off all big holidays. Our list is a guess, below.
+- [x] He owns the Apple calendar and offered to share it.
+- [x] He wants his team to see their jobs in the app.
 
-- [ ] **How many jobs can the team do at once?** Built as one (#0026).
-- [ ] Clay Bar ($399+), Headlight Restoration ($99+) and Ceramic Coating
-      ($879+): still offered, and still those prices? Not on the menu he sent.
-- [ ] Towns near the four (Gretna, Harahan, Jefferson, Destrehan): $45 or free?
-- [ ] 20% deposit, pet hair $60 and sand $45: are these right?
-- [ ] Monthly detail: price and what it includes. He wants more recurring clients.
-- [ ] Does his team want to see jobs in the app, or keep using Apple Calendar?
-      Decides whether the Schedule and Jobs screens get built at all.
-- [ ] Where is his customer list now (Square, phone)? An import could fill
-      Clients, which otherwise stays empty until people book.
-- [ ] Does he want deposits at all?
-- [ ] Holidays and days off. The app offers every Monday to Saturday.
-- [ ] Apple Calendar: an app-specific password from the account that owns the
-      shared calendar, entered as a Supabase secret, never sent in a chat.
-- [ ] Square: log in together to connect the existing account.
+**Go live** (built and tested on the branch, needs Trey's yes):
+
+- [ ] Apply migration `0009`, then merge to `main`, in that order: the new
+      app reads `truck_times` and `closed_days`. It contains a
+      `DROP CONSTRAINT`, which the Supabase connector may hold; if so Trey
+      pastes the file into the SQL editor.
+
+**Sign-in for new people is broken until Trey does this:**
+
+- [ ] Paste `supabase/templates/confirm_signup.html` into Supabase →
+      Authentication → Emails → **Confirm signup**. Only *Magic link* was
+      done, so first-timers get Supabase's email with a link and no code.
+      Seen by Brandon, 2026-12-23. Way round it for one person: tap the
+      link, then ask for a code again.
+- [ ] Brandon signs in and lands on Today.
+
+**Still to ask Brandon:**
+
+- [ ] What does the $140 monthly detail include, and is it for any vehicle?
+- [ ] Days off: is our list right? Christmas Eve, New Year's Eve, Good
+      Friday, the day after Thanksgiving?
+- [ ] Names and emails of the team, and whether each sees every job or only
+      their own truck's.
+- [ ] Customer list: what form is it in? Never commit it; the repo is public.
+- [ ] Calendar: share it with Trey's Apple account with editing allowed.
 
 ## Agenda for Brandon (written 2026-12-22)
 
@@ -218,11 +235,6 @@ not started. The repo has no Stripe, Shopify or AI service.
 Buildable now, with test or sandbox credentials where a real login is not
 yet available:
 
-- **Square deposits.** An edge function that **recomputes the price from
-  `services` server-side and refuses a mismatch** before charging; the
-  stored booking price is the customer's own estimate
-  ([DECISIONS.md#0023](DECISIONS.md), item 3). `payments` must join the
-  anonymised set in `delete-account` and the deletion trigger.
 - **Apple Calendar** sync, both ways, over CalDAV ([DECISIONS.md#0026](DECISIONS.md)).
   Jobs taken by phone must block times in the app.
 - ~~**Confirmation email**~~ live 2026-12-23.

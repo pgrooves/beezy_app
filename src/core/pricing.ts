@@ -14,7 +14,6 @@
  *      "x1.35"; everybody understands "+$70 because it's a big truck". So the
  *      engine computes with multipliers and emits line items in dollars.
  */
-import { FREE_TRAVEL_CITIES } from './travel';
 import type {
   BodyType,
   ConditionTier,
@@ -112,8 +111,8 @@ export const SURCHARGES: Record<SurchargeCode, { label: string; detail: string; 
   },
 };
 
-/** Percentage of the estimate taken at booking. The anti-no-show lever. */
-export const DEPOSIT_PERCENT = 20;
+/** A regular monthly detail. Set up by text; nothing in the app charges it. */
+export const MONTHLY_DETAIL_CENTS = 14000;
 
 // ---------------------------------------------------------------------------
 // Quote
@@ -194,7 +193,7 @@ export function buildQuote(input: QuoteInput): Quote {
   if (travelFeeCents > 0) {
     lines.push({
       label: 'Travel',
-      detail: `Outside ${listTowns(FREE_TRAVEL_CITIES)}`,
+      detail: 'Outside the free travel area',
       amountCents: travelFeeCents,
     });
   }
@@ -216,8 +215,6 @@ export function buildQuote(input: QuoteInput): Quote {
   return {
     lines,
     subtotalCents,
-    // Never ask for a deposit on a price that is still an estimate.
-    depositCents: needsReview ? 0 : toWholeDollars((subtotalCents * DEPOSIT_PERCENT) / 100),
     needsReview,
     estimatedMinutes,
   };

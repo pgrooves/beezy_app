@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button, Card, Chip, DemoNote, ListRow, Screen, ScreenHeader, SectionHeader, Stat } from '../../components/ui';
 import { cx } from '../../components/ui/cx';
 import { formatDuration, formatMoney, formatPriceRange, listTowns } from '../../core/pricing';
-import { GAP_MINUTES } from '../../core/schedule';
+import { GAP_MINUTES, dayKey, trucksOn } from '../../core/schedule';
 import { FREE_TRAVEL_CITIES, TRAVEL_FEE_CENTS } from '../../core/travel';
 import {
   BOOKING_FUNNEL,
@@ -472,7 +472,8 @@ export function BusinessSettings() {
           <ListRow label="Phone" trailing={<span className="tabular text-[14px] text-[var(--c-ink-muted)]">504-609-0914</span>} />
           <ListRow label="Hours" trailing={<span className="tabular text-[14px] text-[var(--c-ink-muted)]">Mon to Sat, 7 to 5</span>} />
           <ListRow label="Between jobs" trailing={<span className="tabular text-[14px] text-[var(--c-ink-muted)]">{GAP_MINUTES} min</span>} />
-          <ListRow label="Deposit" trailing={<span className="tabular text-[14px] text-[var(--c-ink-muted)]">20%</span>} />
+          <ListRow label="Jobs at the same time" trailing={<span className="tabular text-[14px] text-[var(--c-ink-muted)]">{trucksOn(dayKey(new Date()))}</span>} />
+          <ListRow label="Closed" trailing={<span className="text-[14px] text-[var(--c-ink-muted)]">Sundays, big holidays</span>} />
           <ListRow
             label="Travel fee"
             detail={`Free in ${listTowns(FREE_TRAVEL_CITIES)}`}

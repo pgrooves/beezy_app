@@ -559,7 +559,7 @@ export function StepTime() {
   // Whole-store subscription: `quote` is a stable reference, so selecting it
   // alone would not re-render when the draft changes.
   const quote = useBooking().quote();
-  const { busy, state, retry } = useBusyTimes();
+  const { busy, closedDays, state, retry } = useBusyTimes();
   const [now] = useState(() => new Date());
   const [picked, setPicked] = useState<string | null>(null);
   const duration = quote?.estimatedMinutes ?? 180;
@@ -576,7 +576,7 @@ export function StepTime() {
   }
   if (state !== 'ready') return null;
 
-  const days = workDays(now, DAYS_SHOWN).map((day) => ({
+  const days = workDays(now, DAYS_SHOWN, closedDays).map((day) => ({
     day,
     slots: openSlots(day, duration, busy, now),
   }));
@@ -678,7 +678,7 @@ export function StepReview() {
     <>
       <StepTitle
         title="Look right?"
-        body="Send it over, and you’ll get an email when Beezy confirms. Nothing is charged today."
+        body="Send it over, and you’ll get an email when Beezy confirms. There’s no deposit; you pay on the day."
       />
 
       <Card>
@@ -714,19 +714,8 @@ export function StepReview() {
             <span className="eyebrow text-[var(--c-ink-subtle)]">Estimated total</span>
             <span className="money text-[24px] leading-[30px]">{formatMoney(quote.subtotalCents)}</span>
           </div>
-          <div className="mt-[var(--space-md)] flex items-baseline justify-between">
-            <span className="eyebrow text-[var(--c-accent-text)]">Deposit</span>
-            <span className="money text-[20px] leading-[26px] text-[var(--c-accent-text)]">
-              {formatMoney(quote.depositCents)}
-            </span>
-          </div>
         </Card>
       )}
-
-      <DemoNote>
-        The deposit isn&rsquo;t taken in the app yet — card payments through Square come next.
-        Until then Beezy takes payment on the day.
-      </DemoNote>
     </>
   );
 }

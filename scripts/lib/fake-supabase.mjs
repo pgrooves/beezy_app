@@ -102,7 +102,7 @@ function booking(id, clientId, vehicleId, label, serviceId, days, hour, status, 
     condition: 'moderate', surcharges: [], address_line1: '1428 Napoleon Ave', address_line2: null,
     city: 'New Orleans', state: 'LA', postal_code: '70115', gate_code: '4410', parking_notes: 'Driveway on the right.',
     covered: false, latitude: 29.9269, longitude: -90.1036, scheduled_at: at(days, hour), duration_minutes: 210,
-    status, subtotal_cents: cents, deposit_cents: Math.round(cents * 0.2), quote_lines: [], needs_review: false,
+    status, subtotal_cents: cents, deposit_cents: 0, quote_lines: [], needs_review: false,
     final_cents: status === 'paid' ? cents : null, notes: null, created_at: at(-3, 9),
   };
 }
@@ -114,7 +114,7 @@ function bookingsFor(clientId) {
   ];
 }
 
-/** One job on the first working day from tomorrow, 10 to 12 in New Orleans. */
+/** Both trucks out on the first working day from tomorrow, 10 to 12 in New Orleans. */
 function busyTimes() {
   const chicago = (d, options) => d.toLocaleString('en-US', { timeZone: 'America/Chicago', ...options });
   let d = new Date(Date.now() + day);
@@ -122,7 +122,19 @@ function busyTimes() {
   // Step to 10:00 local by whole minutes, so no offset is assumed.
   const [h, m] = chicago(d, { hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).split(':').map(Number);
   const start = new Date(Math.floor(d.getTime() / 60_000) * 60_000 + (600 - (h * 60 + m)) * 60_000);
-  return [{ starts_at: start.toISOString(), ends_at: new Date(start.getTime() + 120 * 60_000).toISOString() }];
+  return onBothTrucks(start, 120);
+}
+
+function onBothTrucks(start, minutes) {
+  const time = { starts_at: start.toISOString(), ends_at: new Date(start.getTime() + minutes * 60_000).toISOString() };
+  return [{ ...time, truck: 1 }, { ...time, truck: 2 }];
+}
+
+/** A day off two to three days after that, never a Sunday: the tour checks it is not offered. */
+export function closedDay() {
+  let d = new Date(new Date(busyTimes()[0].starts_at).getTime() + 2 * day);
+  if (d.getUTCDay() === 0) d = new Date(d.getTime() + day);
+  return d.toISOString().slice(0, 10);
 }
 
 function requestsForStaff() {
@@ -200,7 +212,8 @@ export async function useFakeSupabase(page, role, { loseFirstSlot = false, email
     if (profileRow) {
       if (url.pathname === '/rest/v1/profiles') return rows([profileRow]);
 
-      if (url.pathname === '/rest/v1/rpc/busy_times') return json(200, busy);
+      if (url.pathname === '/rest/v1/rpc/truck_times') return json(200, busy);
+      if (url.pathname === '/rest/v1/closed_days') return rows([{ day: closedDay() }]);
 
       if (url.pathname === '/rest/v1/vehicles') {
         if (method === 'GET') return rows(vehiclesFor(user.id));
@@ -216,9 +229,8 @@ export async function useFakeSupabase(page, role, { loseFirstSlot = false, email
           const sent = body();
           if (loseFirstSlot) {
             loseFirstSlot = false;
-            const ends = new Date(sent.scheduled_at).getTime() + sent.duration_minutes * 60_000;
-            busy.push({ starts_at: sent.scheduled_at, ends_at: new Date(ends).toISOString() });
-            return json(409, { code: '23P01', message: 'conflicting key value violates exclusion constraint "bookings_no_overlap"' });
+            busy.push(...onBothTrucks(new Date(sent.scheduled_at), sent.duration_minutes));
+            return json(409, { code: '23P01', message: 'conflicting key value violates exclusion constraint "bookings_truck_no_overlap"' });
           }
           return json(201, { ...booking('20000000-0000-4000-8000-0000000000aa', user.id, sent.vehicle_id, '', SERVICES[0].id, 2, 9, 'requested', 0), ...sent, status: 'requested' });
         }

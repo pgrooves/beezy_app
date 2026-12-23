@@ -241,14 +241,6 @@ export function JobDetail() {
                 label="Estimate"
                 trailing={<span className="tabular text-[14px]">{formatMoney(booking.totalCents)}</span>}
               />
-              <ListRow
-                label="Deposit taken"
-                trailing={
-                  <span className="tabular text-[14px] text-[var(--c-success-text)]">
-                    {formatMoney(booking.depositCents)}
-                  </span>
-                }
-              />
               {/* The customer approves this before work starts — which is how
                   Beezy already works, and it is cleaner legally than a quote
                   that silently becomes a bill. */}

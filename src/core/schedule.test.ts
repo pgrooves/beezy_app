@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { dayKey, instantAt, isSlotOpen, openSlots, workDays, type BusyTime } from './schedule';
+import { dayKey, instantAt, isSlotOpen, openSlots, trucksOn, workDays, type BusyTime } from './schedule';
 
 const NOW = new Date('2026-12-23T18:00:00Z'); // Wednesday noon in New Orleans
 const MONDAY = '2026-12-28';
 const time = (d: Date) =>
   d.toLocaleTimeString('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' });
-const busy = (from: number, to: number): BusyTime => ({
-  startsAt: instantAt(MONDAY, from * 60).toISOString(),
-  endsAt: instantAt(MONDAY, to * 60).toISOString(),
+const TWO_TRUCKS = '2027-01-04';
+const busy = (from: number, to: number, truck = 1, day = MONDAY): BusyTime => ({
+  startsAt: instantAt(day, from * 60).toISOString(),
+  endsAt: instantAt(day, to * 60).toISOString(),
+  truck,
 });
 
 describe('New Orleans time', () => {
@@ -28,8 +30,14 @@ describe('New Orleans time', () => {
 
 describe('work days', () => {
   it('starts tomorrow and skips Sundays', () => {
-    expect(workDays(NOW, 5)).toEqual([
+    expect(workDays(NOW, 5, [])).toEqual([
       '2026-12-24', '2026-12-25', '2026-12-26', '2026-12-28', '2026-12-29',
+    ]);
+  });
+
+  it('skips days off and still fills the count', () => {
+    expect(workDays(NOW, 4, ['2026-12-25'])).toEqual([
+      '2026-12-24', '2026-12-26', '2026-12-28', '2026-12-29',
     ]);
   });
 });
@@ -50,6 +58,23 @@ describe('open slots', () => {
   it('offers a job longer than a day only at opening, and only on a clear day', () => {
     expect(openSlots(MONDAY, 700, [], NOW).map(time)).toEqual(['7:00 AM']);
     expect(openSlots(MONDAY, 700, [busy(14, 16)], NOW)).toEqual([]);
+  });
+
+  it('has a second truck from 2 January 2027', () => {
+    expect([trucksOn('2027-01-01'), trucksOn('2027-01-02')]).toEqual([1, 2]);
+  });
+
+  it('keeps a time open while either truck is free', () => {
+    const one = [busy(10, 12, 1, TWO_TRUCKS)];
+    expect(openSlots(TWO_TRUCKS, 120, one, NOW).map(time)).toContain('10:00 AM');
+    const both = [...one, busy(10, 12, 2, TWO_TRUCKS)];
+    expect(openSlots(TWO_TRUCKS, 120, both, NOW).map(time)).not.toContain('10:00 AM');
+  });
+
+  it('needs one truck free for the whole job, not two halves', () => {
+    // Truck 1 is out 9 to 11, truck 2 from 11 to 1: neither can do 9 to 1.
+    const split = [busy(9, 11, 1, TWO_TRUCKS), busy(11, 13, 2, TWO_TRUCKS)];
+    expect(openSlots(TWO_TRUCKS, 240, split, NOW).map(time)).not.toContain('9:00 AM');
   });
 
   it('never offers a time that has passed', () => {

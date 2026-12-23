@@ -78,11 +78,11 @@ email first, then you sign in with a code.
       booking works fine if you say no
 - [ ] **Send request** → *Request sent*. Home shows it as *Requested*
 - [ ] Open it from Home: your photos are there, and **Cancel booking** works
-- [ ] Nothing is charged — the deposit arrives with card payments next phase
+- [ ] Nothing is charged and no deposit is mentioned
 
 **Beezy's side:** Today shows a **Requests** list at the top. Open one: the
 customer's details, address, photos, and **Confirm this time** / **Decline**.
-Confirming doesn't text the customer yet, so text them as well. Everything
+The customer is emailed, and the app says so if that failed. Everything
 below the requests on Today, and the other admin tabs, is still an example.
 A tech account sees fewer tabs and no money anywhere.
 
@@ -93,9 +93,9 @@ number filled in. Anything not wired up yet says so.
 
 - [ ] Washes stay inside the printed menu (Express $100–$130, Luxe $140–$170,
       Beezy $200–$300) whatever car and condition you pick
-- [ ] A city other than New Orleans, Metairie, Kenner or Luling adds $45
-- [ ] Only Monday to Saturday shows, and every job finishes by 5
-- [ ] A time booked on one account is gone when a second account looks
+- [ ] A city outside the free list (••• → Service area) adds $45
+- [ ] Only Monday to Saturday shows, no big holidays, and every job finishes by 5
+- [ ] From 2 January 2027 a time can be booked twice, then it is gone
 
 **The booking flow** is the screen that matters most:
 
@@ -103,7 +103,7 @@ number filled in. Anything not wired up yet says so.
 - [ ] The running total at the bottom updates as you pick things
 - [ ] Picking a bigger vehicle raises it; so does a worse condition
 - [ ] The Review step breaks the price down — base, vehicle, condition
-- [ ] Choosing **Extreme** condition drops the deposit and says Beezy will
+- [ ] Choosing **Extreme** condition says Beezy will
       confirm on site
 - [ ] Continue stays greyed out until the step has what it needs
 

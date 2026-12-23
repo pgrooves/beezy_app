@@ -1,10 +1,19 @@
 /**
  * Travel. A short list of towns with no fee, and one flat fee everywhere
- * else, as Beezy set it on 2026-12-23 (DECISIONS.md#0026). Decided on the
+ * else, as Beezy set it on 2026-12-23 (DECISIONS.md#0026, #0028). Decided on the
  * town the customer types, so it needs no maps provider.
  */
 
-export const FREE_TRAVEL_CITIES = ['New Orleans', 'Metairie', 'Kenner', 'Luling'] as const;
+export const FREE_TRAVEL_CITIES = [
+  'New Orleans',
+  'Metairie',
+  'Kenner',
+  'Jefferson',
+  'Harahan',
+  'Gretna',
+  'Destrehan',
+  'Luling',
+] as const;
 export const TRAVEL_FEE_CENTS = 4500;
 
 const normalise = (city: string) =>
