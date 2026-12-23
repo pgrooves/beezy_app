@@ -194,7 +194,10 @@ Found by reading the code, the live database and Apple's current guidelines.
 - [ ] Names and emails of the team, and whether each sees every job or only
       their own truck's.
 - [ ] Customer list: what form is it in? Never commit it; the repo is public.
-- [ ] Calendar: share it with Trey's Apple account with editing allowed.
+- [ ] Calendar: connect with **Brandon's own** Apple account, which owns it:
+      an app-specific password he makes, entered as a Supabase secret with
+      Trey, never texted. Not Trey's personal Apple account (Trey,
+      2026-12-23). Not needed until the sync is built.
 
 ## Agenda for Brandon (written 2026-12-22)
 
