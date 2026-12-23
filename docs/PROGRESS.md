@@ -10,7 +10,7 @@ moment it is discovered, and keep the "Next up" section true. Reasoning
 belongs in [DECISIONS.md](DECISIONS.md); this file links to it rather than
 repeating it.
 
-_Last updated: 2026-12-23 — Confirmation emails are live ([#0027](DECISIONS.md)), and the first real one arrived 2026-12-23. Brandon's prices, hours, travel fee and no double booking are live ([#0026](DECISIONS.md)). His second round is answered and live ([#0028](DECISIONS.md)). Brandon is signed in. Apple Calendar sync and the flat $140 Express are built and tested, **not live** ([#0029, #0030](DECISIONS.md)). Next: put them live, connect his calendar, then the team's job screens. No deposits, so no Square._
+_Last updated: 2026-12-23 — Confirmation emails are live ([#0027](DECISIONS.md)), and the first real one arrived 2026-12-23. Brandon's prices, hours, travel fee and no double booking are live ([#0026](DECISIONS.md)). His second round is answered and live ([#0028](DECISIONS.md)). Brandon is signed in. Apple Calendar sync and the flat $140 Express are live ([#0029, #0030](DECISIONS.md)); the calendar waits on Brandon's app password. Next: connect it, then the team's job screens. No deposits, so no Square._
 
 ---
 
@@ -21,7 +21,7 @@ _Last updated: 2026-12-23 — Confirmation emails are live ([#0027](DECISIONS.md
 | 1 | Repo, PWA pipeline, CI → Pages, Supabase base schema, docs | Done |
 | 2 | Navigable shell on fixtures | Done |
 | 3 | Supabase auth, real data, account deletion | **Done and deployed.** Sign-in waits only on the credentials handover below |
-| 4 | Confirmation email, Apple Calendar | Email live 2026-12-23; calendar built, not connected. Square dropped: no deposits |
+| 4 | Confirmation email, Apple Calendar | Email live 2026-12-23; calendar live, not connected. Square dropped: no deposits |
 | 5 | Today, Schedule, Jobs pipeline, Clients, photo checklists | |
 | 6 | Subscriptions | |
 | 7 | Reporting | |
@@ -202,9 +202,10 @@ Found by reading the code, the live database and Apple's current guidelines.
 ## Apple Calendar: go-live steps ([#0030](DECISIONS.md))
 
 - [x] _2026-12-23._ Built, and tested against a stand-in calendar server.
-- [ ] **Trey: approve going live.** Then apply `0010` and `0011`, deploy
-      `calendar-sync` (`verify_jwt` on), merge to `main`. Safe before the
-      calendar is connected: it answers `connected: false` and does nothing.
+- [x] _2026-12-23, approved by Trey._ `0010` and `0011` applied,
+      `calendar-sync` deployed (`verify_jwt` on), merged to `main`. It does
+      nothing until the secrets below exist. The advisor's "RLS enabled, no
+      policy" note on `calendar_blocks` and `calendar_pushes` is intended.
 - [ ] Brandon, on **his own** Apple account (not Trey's; Trey, 2026-12-23),
       makes an app-specific password at account.apple.com.
 - [ ] Supabase → Edge Functions → Secrets: `ICLOUD_USER` (his Apple account
